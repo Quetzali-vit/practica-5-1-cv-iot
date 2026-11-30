@@ -27,7 +27,8 @@ export const ESTADOS = Object.freeze({
 });
 
 const DETENER = GESTO_A_COMANDO.DETENER;
-const ACCIONES_PUNTUALES = new Set([GESTO_A_COMANDO.SONIDO]);
+// Alternadores: se envían una vez por aparición del gesto (no son movimientos continuos)
+const ACCIONES_PUNTUALES = new Set([GESTO_A_COMANDO.SONIDO, GESTO_A_COMANDO.ENCENDER_APAGAR]);
 
 export class ControladorComandos {
   /**

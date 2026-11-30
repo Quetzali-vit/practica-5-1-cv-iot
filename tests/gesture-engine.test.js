@@ -133,3 +133,30 @@ Pruebas.prueba(G, "Función pura: misma entrada → misma salida, sin modificar 
   Pruebas.igual(a, b);
   Pruebas.igual(JSON.stringify(mano), copia);
 });
+
+// ---------- Encender / apagar y ejemplos de la leyenda ----------
+Pruebas.prueba(G, "Derecha «pulgar arriba» → ENCENDER_APAGAR", () => {
+  Pruebas.igual(Clasificar.der(ManoSintetica.pulgarArriba()).comando, "ENCENDER_APAGAR");
+});
+
+Pruebas.prueba(G, "Puño con el pulgar de lado (no hacia arriba) sigue siendo PUNO", () => {
+  // Pulgar extendido pero apuntando a un costado: girar la mano 90° deja el pulgar horizontal
+  Pruebas.igual(Clasificar.der(ManoSintetica.pulgarArriba({ inclinacion: 90 })).gesto, "PUNO");
+});
+
+Pruebas.prueba(G, "«Pulgar arriba» con la mano izquierda no ordena nada (es puño)", () => {
+  Pruebas.igual(Clasificar.izq(ManoSintetica.pulgarArriba()).gesto, "PUNO");
+});
+
+Pruebas.prueba(G, "Cada dibujo de la leyenda lo reconoce el motor como su propio comando", async () => {
+  const { LEYENDA } = await import("../js/ui.js");
+  for (const fila of LEYENDA) {
+    for (const e of fila.ejemplo) {
+      const mano = ManoSintetica[e.forma]({ inclinacion: e.inclinacion ?? 0, espejo: e.lado === "Izquierda" });
+      const r = MotorGestos.clasificar(mano, e.lado);
+      const esperado = fila.mano === "ambas" ? null : fila.comando;
+      Pruebas.igual(r.comando, esperado, `${fila.texto} · ${fila.gesto}:`);
+      if (fila.mano === "ambas") Pruebas.igual(r.gesto, "PUNO", `${fila.gesto}:`);
+    }
+  }
+});

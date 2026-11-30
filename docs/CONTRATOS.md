@@ -50,7 +50,7 @@ combinados (14–16), que esta práctica no asigna a gestos:
 | 7 | ABRIR_PALA | Mecanismo |
 | 8 | CERRAR_PALA | Mecanismo |
 | 9 | **DETENER** | Seguridad |
-| 10 | ENCENDER_APAGAR | Alternador (no se asigna a gestos) |
+| 10 | ENCENDER_APAGAR | Alternador (pulgar arriba, una vez por gesto) |
 | 12 | SONIDO | Alternador |
 
 La aplicación **no** tiene estos códigos escritos en el código: los lee del catálogo de la unidad

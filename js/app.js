@@ -11,6 +11,56 @@ import { ClienteWs, ESTADO_WS } from "./ws-client.js";
 import { Interfaz } from "./ui.js";
 
 const CLAVE_CALIBRACION = "cv-iot.calibracion.v1";
+
+/**
+ * Ayuda cuando no se detectan manos: distingue una imagen casi negra (tapa de la
+ * cámara cerrada, tecla de privacidad, cuarto oscuro) de manos mal colocadas.
+ * Mide el brillo en una copia diminuta del fotograma; la imagen no sale del navegador.
+ */
+class DiagnosticoEscena {
+  constructor(video, config = CONFIG) {
+    this.video = video;
+    this.config = config;
+    this.sinManosDesde = null;
+    this.ultimaMedicion = -Infinity;
+    this.brillo = null;
+    this.muestra = document.createElement("canvas");
+    this.muestra.width = 32;
+    this.muestra.height = 24;
+    this.ctx = this.muestra.getContext("2d", { willReadFrequently: true });
+  }
+
+  /** Devuelve el texto de ayuda a mostrar, o "" si todo va bien. */
+  revisar(numManos, t) {
+    if (numManos > 0) {
+      this.sinManosDesde = null;
+      return "";
+    }
+    if (this.sinManosDesde === null) this.sinManosDesde = t;
+    if (t - this.sinManosDesde < this.config.AVISO_SIN_MANOS_MS) return "";
+    if (t - this.ultimaMedicion > 1500) {
+      this.ultimaMedicion = t;
+      this.brillo = this.medirBrillo();
+    }
+    if (this.brillo !== null && this.brillo < this.config.BRILLO_MINIMO) {
+      return `La imagen está casi negra (brillo ${this.brillo}/255): abre la tapa de la cámara o pulsa su tecla `
+        + "(F8 en muchas Lenovo) y busca luz de frente.";
+    }
+    return "No se detectan manos: muestra la palma a la cámara, a 40–70 cm y con buena luz.";
+  }
+
+  medirBrillo() {
+    try {
+      this.ctx.drawImage(this.video, 0, 0, this.muestra.width, this.muestra.height);
+      const { data } = this.ctx.getImageData(0, 0, this.muestra.width, this.muestra.height);
+      let suma = 0;
+      for (let i = 0; i < data.length; i += 4) suma += 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+      return Math.round(suma / (data.length / 4));
+    } catch {
+      return null;
+    }
+  }
+}
 const NIVEL_ESTADO = { DESARMADO: "apagado", LOCAL: "alerta", ARMADO: "ok", ENVIANDO: "ok", ERROR: "error" };
 
 class AplicacionCV {
@@ -39,6 +89,7 @@ class AplicacionCV {
     this.rafId = null;
     this.calibrando = null;
     this.ultimaDecision = "";
+    this.escena = new DiagnosticoEscena(this.ui.el.video);
   }
 
   // =================================================================
@@ -283,6 +334,7 @@ class AplicacionCV {
       aspecto,
     });
     this.previos = { Izquierda: lectura.Izquierda?.gesto ?? null, Derecha: lectura.Derecha?.gesto ?? null };
+    this.ui.avisoCalibracion(this.escena.revisar(manos.length, t));
     this.ui.gestos(lectura);
     this.ui.dibujar(manos, this.detector.conexiones, lectura);
 

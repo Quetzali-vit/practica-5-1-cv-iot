@@ -54,6 +54,10 @@ export const CONFIG = Object.freeze({
   CORRELACION_MS: 15000,            // ventana para relacionar solicitud HTTP con evento WSS
 
   CONSOLA_MAX_LINEAS: 80,
+
+  // Ayuda en pantalla cuando no se detectan manos
+  AVISO_SIN_MANOS_MS: 2500,   // tiempo sin manos antes de mostrar el aviso
+  BRILLO_MINIMO: 35,          // 0–255: por debajo, la imagen se considera «casi negra»
 });
 
 // Umbrales geométricos del motor de gestos (ver README, «Tabla de gestos»).
@@ -73,6 +77,7 @@ export const UMBRALES = Object.freeze({
   indiceVertical: 50,         // índice a ≤ 50° de la vertical => SUBIR/BAJAR
   pinzaAbierta: 0.85,         // distancia 4–8 / palma ≥ 0.85 => ABRIR_PALA
   pinzaCerrada: 0.3,          // distancia 4–8 / palma ≤ 0.30 => CERRAR_PALA
+  pulgarVertical: 50,         // pulgar (2→4) a ≤ 50° de la vertical con puño => ENCENDER_APAGAR
 });
 
 // Gesto → nombre del comando en el catálogo real (GET /vehiculos/{id}/comandos).
@@ -87,6 +92,7 @@ export const GESTO_A_COMANDO = Object.freeze({
   ABRIR_PALA: "ABRIR_PALA",
   CERRAR_PALA: "CERRAR_PALA",
   SONIDO: "SONIDO",
+  ENCENDER_APAGAR: "ENCENDER_APAGAR",
   DETENER: "DETENER",
 });
 

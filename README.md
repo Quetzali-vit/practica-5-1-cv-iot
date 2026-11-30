@@ -52,9 +52,10 @@ practica-5-1-cv-iot/
 │   ├── command-controller.js ControladorComandos: estabilidad, pérdida, arbitraje, estados (sin DOM ni red)
 │   ├── api-client.js     ClienteApi (Fetch, timeout, validación) y AdaptadorComandos (nombre → código real)
 │   ├── ws-client.js      ClienteWs: open/message/error/close, reconexión creciente, filtro por vehículo
-│   ├── ui.js             Interfaz: pinta con textContent, dibuja puntos y conexiones
+│   ├── ui.js             Interfaz: pinta con textContent, dibuja puntos, conexiones y ejemplos
+│   ├── mano-sintetica.js ManoSintetica: manos de 21 puntos para los ejemplos y las pruebas
 │   └── app.js            AplicacionCV: conecta todos los módulos
-├── tests/                Pruebas unitarias con landmarks sintéticos (54)
+├── tests/                Pruebas unitarias con landmarks sintéticos (59)
 └── docs/
     ├── CONTRATOS.md      Contratos reales de la API (paso 1)
     ├── PRUEBAS.md        Tabla de resultados esperado/observado
@@ -78,7 +79,9 @@ Todo el código está en **clases ES6**; no hay funciones sueltas (18 clases ent
 | `ControladorComandos` | `command-controller.js` | Estados, filtro temporal y arbitraje (sin DOM ni red) |
 | `ClienteApi`, `ErrorApi`, `AdaptadorComandos` | `api-client.js` | REST, errores y traducción nombre → código real |
 | `ClienteWs` | `ws-client.js` | WebSocket con reconexión |
-| `Interfaz` | `ui.js` | Pintar la pantalla |
+| `Interfaz` | `ui.js` | Pintar la pantalla y los ejemplos de la leyenda |
+| `ManoSintetica` | `mano-sintetica.js` | Manos de 21 puntos para ejemplos y pruebas |
+| `DiagnosticoEscena` | `app.js` | Avisa si la imagen está casi negra o no hay manos |
 | `AplicacionCV` | `app.js` | Orquestar los módulos |
 | `Pruebas`, `ManoSintetica`, `AdaptadorFalso`, `EscenarioControl`, … | `tests/` | Pruebas unitarias |
 
@@ -139,8 +142,13 @@ gesto es **heurístico** (margen respecto al umbral) y está etiquetado así.
 | Derecha | «L» | pulgar e índice extendidos, pinza ≥ 0.85 | ABRIR_PALA | 7 |
 | Derecha | «OK» | pinza ≤ 0.30 con medio, anular y meñique extendidos | CERRAR_PALA | 8 |
 | Derecha | «V» | índice y medio extendidos | SONIDO (una vez por gesto) | 12 |
+| Derecha | Pulgar arriba | puño con el pulgar extendido y `|2→4| ≤ 50°` de la vertical | ENCENDER_APAGAR (una vez por gesto) | 10 |
 | Derecha | Mano abierta o puño | — | Neutra | — |
 | **Ambas** | **Ambos puños** | — | **DETENER inmediato** | 9 |
+
+La leyenda de la app **dibuja cada gesto** con los 21 puntos (columna «Ejemplo»), generado con el
+mismo modelo de mano que usan las pruebas; una prueba comprueba que el motor reconoce cada dibujo
+como su propio comando.
 
 Histéresis: para **salir** de una zona se piden 8° más que para **entrar**. Los códigos se leen del
 catálogo real de la unidad elegida; si un comando no existe, su gesto queda deshabilitado.
@@ -159,6 +167,7 @@ catálogo real de la unidad elegida; si un comando no existe, su gesto queda des
 | Respuestas tardías tras un STOP | se ignoran |
 | Cerrar cámara, ocultar la página, error HTTP/WSS o desconexión | desarma y pide STOP si hay canal; exige **rearme manual** |
 | Reconexión WSS | 1 s, 2 s, 4 s… hasta 15 s, máximo 8 intentos; **no** reenvía comandos |
+| Sin manos 2.5 s | Aviso en pantalla; si el brillo medio es < 35/255 pide revisar la tapa o la tecla de la cámara |
 
 Estados: `DESARMADO`, `LOCAL`, `ARMADO`, `ENVIANDO`, `ERROR`. Los indicadores de **Cámara, API AWS,
 RDS y WSS** se muestran por separado y son reales (RDS = `GET /salud`; si no se puede consultar,
@@ -184,9 +193,9 @@ disponibles, cámara activa y calibración.
 
 ## Pruebas
 
-- **Unitarias:** abre `/tests/index.html` (local o en Vercel). 54 pruebas de geometría con
+- **Unitarias:** abre `/tests/index.html` (local o en Vercel). 59 pruebas de geometría con
   landmarks sintéticos, controlador con reloj simulado y validación de mensajes. Resultado actual:
-  **54/54**.
+  **59/59**.
 - **Funcionales:** tabla en [`docs/PRUEBAS.md`](docs/PRUEBAS.md) (A–E), con evidencia por prueba.
 
 ## Despliegue en Vercel

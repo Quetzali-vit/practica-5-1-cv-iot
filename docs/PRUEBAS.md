@@ -6,12 +6,12 @@ WSS externo (Postman) o la URL de Vercel queda «Pendiente» hasta que se haga y
 ## Pruebas unitarias (landmarks sintéticos) — `tests/index.html`
 
 Ejecutadas en el navegador (Chromium) sobre `http://127.0.0.1:5500/tests/index.html`:
-**54/54 aprobadas**. Cubren:
+**59/59 aprobadas**. Cubren:
 
 | Grupo | Qué se comprueba |
 |---|---|
-| Motor de gestos (28) | Normalización por palma (3 escalas), ángulo 0→9, pinza 4–8, relación de aspecto 16:9, los 4 desplazamientos, puño, zona muerta, histéresis (entrar/permanecer), calibración neutra, umbrales ajustables, los 5 mecanismos, índice horizontal ambiguo, dedo a medio doblar, datos inválidos (20 puntos), **mano invertida (espejo)**, forma de la otra mano, lateralidad independiente de la posición, manos duplicadas, función pura |
-| Controlador (20) | Estados DESARMADO→LOCAL→ARMADO, simulación sin red, estabilidad 250 ms, sin ráfagas (1 envío en 2 s), rearme con postura neutra, pérdida 200 ms → DETENER, ambiguo → DETENER, ambos puños inmediato, conflicto → DETENER, cambio de dirección (DETENER y nuevo), no reanuda tras STOP, zona muerta, acción puntual única, **respuesta tardía ignorada**, error HTTP → ERROR + STOP, desarmar/apagar con STOP, DETENER sin ráfaga, detección congelada |
+| Motor de gestos (32) | Normalización por palma (3 escalas), ángulo 0→9, pinza 4–8, relación de aspecto 16:9, los 4 desplazamientos, puño, zona muerta, histéresis (entrar/permanecer), calibración neutra, umbrales ajustables, los 5 mecanismos, índice horizontal ambiguo, dedo a medio doblar, datos inválidos (20 puntos), **mano invertida (espejo)**, forma de la otra mano, lateralidad independiente de la posición, manos duplicadas, función pura, pulgar arriba, puño con pulgar de lado, **cada dibujo de la leyenda se reconoce como su comando** |
+| Controlador (21) | Estados DESARMADO→LOCAL→ARMADO, simulación sin red, estabilidad 250 ms, sin ráfagas (1 envío en 2 s), rearme con postura neutra, pérdida 200 ms → DETENER, ambiguo → DETENER, ambos puños inmediato, conflicto → DETENER, cambio de dirección (DETENER y nuevo), no reanuda tras STOP, zona muerta, acción puntual única, **respuesta tardía ignorada**, error HTTP → ERROR + STOP, desarmar/apagar con STOP, DETENER sin ráfaga, detección congelada |
 | Clientes WSS/REST (6) | Filtro por vehículo, JSON inválido o tipo desconocido descartado, campos mal tipados no se inventan, ID inválido rechazado, adaptador usa el código real del catálogo y rechaza comandos inexistentes |
 
 ## Pruebas funcionales obligatorias (12.1 – 12.5)
@@ -28,6 +28,7 @@ Ejecutadas en el navegador (Chromium) sobre `http://127.0.0.1:5500/tests/index.h
 | B7 | ABRIR_PALA («L») | código 7 | | Pendiente | |
 | B8 | CERRAR_PALA («OK») | código 8 | | Pendiente | |
 | B9 | SONIDO («V») | código 12, una sola vez | | Pendiente | |
+| B9b | ENCENDER_APAGAR (pulgar arriba) | código 10, una sola vez | | Pendiente | |
 | B10 | DETENER (ambos puños y botón) | código 9 | | Pendiente | |
 | C1 | Cambio de dirección | DETENER y después el nuevo comando; sin ráfagas | | Pendiente | Captura 5 |
 | C2 | Se pierde una mano con movimiento | DETENER a los ~200 ms | | Pendiente | |

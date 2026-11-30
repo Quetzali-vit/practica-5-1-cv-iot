@@ -2,21 +2,39 @@
 // Todo texto que viene del servidor se escribe con textContent (nunca innerHTML).
 
 import { CONFIG } from "./config.js";
+import { ManoSintetica } from "./mano-sintetica.js";
 
-/** Tabla de gestos que se muestra como leyenda. */
+/**
+ * Tabla de gestos de la leyenda. «ejemplo» describe la mano que se dibuja:
+ * forma (atajo de ManoSintetica), lado e inclinación en grados.
+ */
 export const LEYENDA = Object.freeze([
-  { mano: "izq", texto: "Izquierda", gesto: "Mano abierta, dedos hacia arriba", comando: "AVANZAR" },
-  { mano: "izq", texto: "Izquierda", gesto: "Mano abierta inclinada a tu izquierda (≥35°)", comando: "GIRAR_IZQUIERDA" },
-  { mano: "izq", texto: "Izquierda", gesto: "Mano abierta inclinada a tu derecha (≥35°)", comando: "GIRAR_DERECHA" },
-  { mano: "izq", texto: "Izquierda", gesto: "Mano abierta, dedos hacia abajo (≥145°)", comando: "RETROCEDER" },
-  { mano: "izq", texto: "Izquierda", gesto: "Puño", comando: null },
-  { mano: "der", texto: "Derecha", gesto: "Solo índice hacia arriba", comando: "SUBIR_BRAZO" },
-  { mano: "der", texto: "Derecha", gesto: "Solo índice hacia abajo", comando: "BAJAR_BRAZO" },
-  { mano: "der", texto: "Derecha", gesto: "«L»: pulgar e índice separados", comando: "ABRIR_PALA" },
-  { mano: "der", texto: "Derecha", gesto: "«OK»: pulgar toca índice", comando: "CERRAR_PALA" },
-  { mano: "der", texto: "Derecha", gesto: "«V»: índice y medio", comando: "SONIDO" },
-  { mano: "der", texto: "Derecha", gesto: "Mano abierta o puño", comando: null },
-  { mano: "ambas", texto: "Ambas", gesto: "Ambos puños", comando: "DETENER" },
+  { mano: "izq", texto: "Izquierda", gesto: "Mano abierta, dedos hacia arriba", comando: "AVANZAR",
+    ejemplo: [{ forma: "abierta", lado: "Izquierda", inclinacion: 0 }] },
+  { mano: "izq", texto: "Izquierda", gesto: "Mano abierta inclinada a tu izquierda (≥35°)", comando: "GIRAR_IZQUIERDA",
+    ejemplo: [{ forma: "abierta", lado: "Izquierda", inclinacion: 45 }] },
+  { mano: "izq", texto: "Izquierda", gesto: "Mano abierta inclinada a tu derecha (≥35°)", comando: "GIRAR_DERECHA",
+    ejemplo: [{ forma: "abierta", lado: "Izquierda", inclinacion: -45 }] },
+  { mano: "izq", texto: "Izquierda", gesto: "Mano abierta, dedos hacia abajo (≥145°)", comando: "RETROCEDER",
+    ejemplo: [{ forma: "abierta", lado: "Izquierda", inclinacion: 180 }] },
+  { mano: "izq", texto: "Izquierda", gesto: "Puño", comando: null,
+    ejemplo: [{ forma: "puno", lado: "Izquierda" }] },
+  { mano: "der", texto: "Derecha", gesto: "Solo índice hacia arriba", comando: "SUBIR_BRAZO",
+    ejemplo: [{ forma: "indice", lado: "Derecha" }] },
+  { mano: "der", texto: "Derecha", gesto: "Solo índice hacia abajo", comando: "BAJAR_BRAZO",
+    ejemplo: [{ forma: "indice", lado: "Derecha", inclinacion: 180 }] },
+  { mano: "der", texto: "Derecha", gesto: "«L»: pulgar e índice separados", comando: "ABRIR_PALA",
+    ejemplo: [{ forma: "ele", lado: "Derecha" }] },
+  { mano: "der", texto: "Derecha", gesto: "«OK»: pulgar toca índice", comando: "CERRAR_PALA",
+    ejemplo: [{ forma: "ok", lado: "Derecha" }] },
+  { mano: "der", texto: "Derecha", gesto: "«V»: índice y medio", comando: "SONIDO",
+    ejemplo: [{ forma: "ve", lado: "Derecha" }] },
+  { mano: "der", texto: "Derecha", gesto: "Pulgar arriba (puño con el pulgar hacia arriba)", comando: "ENCENDER_APAGAR",
+    ejemplo: [{ forma: "pulgarArriba", lado: "Derecha" }] },
+  { mano: "der", texto: "Derecha", gesto: "Mano abierta o puño", comando: null,
+    ejemplo: [{ forma: "abierta", lado: "Derecha" }] },
+  { mano: "ambas", texto: "Ambas", gesto: "Ambos puños", comando: "DETENER",
+    ejemplo: [{ forma: "puno", lado: "Izquierda" }, { forma: "puno", lado: "Derecha" }] },
 ]);
 
 const COLOR = { Izquierda: "#38bdf8", Derecha: "#f472b6" };
@@ -159,7 +177,11 @@ export class Interfaz {
         if (clase) td.className = clase;
         return td;
       };
+      const dibujo = document.createElement("td");
+      dibujo.className = "celda-ejemplo";
+      dibujo.append(Interfaz.dibujarEjemplo(fila));
       tr.append(
+        dibujo,
         celda(fila.texto, `mano-${fila.mano}`),
         celda(fila.gesto),
         celda(fila.comando ?? "Neutra (sin comando)"),
@@ -169,6 +191,66 @@ export class Interfaz {
       return tr;
     });
     this.el.tablaLeyenda.replaceChildren(...filas);
+  }
+
+  /**
+   * Dibuja la mano de ejemplo de una fila de la leyenda (21 puntos y conexiones),
+   * vista como en el espejo de la cámara: la mano izquierda queda a tu izquierda.
+   */
+  static dibujarEjemplo(fila) {
+    const lado = 84;
+    const lienzo = document.createElement("canvas");
+    lienzo.width = lado * 2; // nitidez en pantallas de alta densidad
+    lienzo.height = lado * 2;
+    lienzo.style.width = `${lado}px`;
+    lienzo.style.height = `${lado}px`;
+    lienzo.setAttribute("role", "img");
+    lienzo.setAttribute("aria-label", `Ejemplo: ${fila.texto}, ${fila.gesto}`);
+    const ctx = lienzo.getContext("2d");
+
+    // En la imagen cruda de la cámara la mano izquierda de la persona sale a la derecha
+    const manos = fila.ejemplo.map((e) => ({
+      lado: e.lado,
+      puntos: ManoSintetica[e.forma]({
+        inclinacion: e.inclinacion ?? 0,
+        espejo: e.lado === "Izquierda",
+        centro: { x: fila.ejemplo.length > 1 ? (e.lado === "Izquierda" ? 0.72 : 0.28) : 0.5, y: 0.5 },
+      }).map((p) => ({ x: CONFIG.VISTA_ESPEJO ? 1 - p.x : p.x, y: p.y })),
+    }));
+
+    // Encajar todas las manos en el lienzo conservando proporciones
+    const todos = manos.flatMap((m) => m.puntos);
+    const minX = Math.min(...todos.map((p) => p.x));
+    const maxX = Math.max(...todos.map((p) => p.x));
+    const minY = Math.min(...todos.map((p) => p.y));
+    const maxY = Math.max(...todos.map((p) => p.y));
+    const margen = 14;
+    const escala = (lienzo.width - margen * 2) / Math.max(maxX - minX, maxY - minY);
+    const dx = (lienzo.width - (maxX - minX) * escala) / 2;
+    const dy = (lienzo.height - (maxY - minY) * escala) / 2;
+    const px = (p) => ({ x: dx + (p.x - minX) * escala, y: dy + (p.y - minY) * escala });
+
+    ctx.fillStyle = "#070c17";
+    ctx.fillRect(0, 0, lienzo.width, lienzo.height);
+    for (const mano of manos) {
+      const pts = mano.puntos.map(px);
+      ctx.strokeStyle = COLOR[mano.lado];
+      ctx.lineWidth = 4;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      for (const [a, b] of ManoSintetica.CONEXIONES) {
+        ctx.moveTo(pts[a].x, pts[a].y);
+        ctx.lineTo(pts[b].x, pts[b].y);
+      }
+      ctx.stroke();
+      pts.forEach((p, i) => {
+        ctx.beginPath();
+        ctx.fillStyle = i === 0 || i === 9 ? "#fde047" : "#ffffff";
+        ctx.arc(p.x, p.y, i === 0 ? 5 : 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+    return lienzo;
   }
 
   // ----------------------------------------------------------------
@@ -188,6 +270,7 @@ export class Interfaz {
   }
 
   avisoCalibracion(texto) {
+    if ((this.el.avisoCalibracion.textContent || "") === (texto || "") && this.el.avisoCalibracion.hidden === !texto) return;
     this.el.avisoCalibracion.hidden = !texto;
     this.el.avisoCalibracion.textContent = texto || "";
   }

@@ -249,3 +249,10 @@ Pruebas.prueba(G, "resolver() es puro: ambos puños gana a todo", () => {
   Pruebas.igual(ControladorComandos.resolver(Lecturas.vacia).tipo, "PERDIDA");
   Pruebas.igual(ControladorComandos.resolver({ ...Lecturas.avanzar, duplicada: true }).tipo, "PERDIDA");
 });
+
+Pruebas.prueba(G, "ENCENDER_APAGAR (pulgar arriba) se envía una vez por aparición", async () => {
+  const { adaptador, alimentar } = await EscenarioControl.armadoYNeutro();
+  const pulgar = { Izquierda: null, Derecha: Lecturas.gesto("PULGAR_ARRIBA", "ENCENDER_APAGAR"), duplicada: false };
+  await alimentar(pulgar, 1500);
+  Pruebas.igual(adaptador.enviados, ["ENCENDER_APAGAR"]);
+});

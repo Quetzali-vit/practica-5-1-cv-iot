@@ -104,6 +104,7 @@ export class MotorGestos {
       palma,
       inclinacion: GeometriaMano.anguloDesdeVertical(p[PUNTO.MUNECA], p[PUNTO.MEDIO[0]]),
       direccionIndice: GeometriaMano.anguloDesdeVertical(p[PUNTO.INDICE[0]], p[PUNTO.INDICE[3]]),
+      direccionPulgar: GeometriaMano.anguloDesdeVertical(p[PUNTO.PULGAR[1]], p[PUNTO.PULGAR[3]]),
       pinza: GeometriaMano.distancia(p[PUNTO.PULGAR[3]], p[PUNTO.INDICE[3]]) / palma,
       pulgar: { estado: estadoPulgar, separacion: separacionPulgar },
       dedos: {
@@ -157,7 +158,16 @@ export class MotorGestos {
       if (cuatro.some((d) => d.estado === "indeterminado")) {
         return MotorGestos.#resultado("AMBIGUO", { ambiguo: true, detalle: "Dedo a medio doblar" });
       }
-      if (todos("doblado")) return MotorGestos.#resultado("PUNO", { score: 1 });
+      if (todos("doblado")) {
+        // «Pulgar arriba»: puño con el pulgar extendido y apuntando hacia arriba
+        if (m.pulgar.estado === "extendido" && Math.abs(m.direccionPulgar) <= umbrales.pulgarVertical) {
+          return MotorGestos.#resultado("PULGAR_ARRIBA", {
+            comando: GESTO_A_COMANDO.ENCENDER_APAGAR, score: MotorGestos.#margen(Math.abs(m.direccionPulgar), umbrales.pulgarVertical, 45),
+            detalle: `pulgar ${m.direccionPulgar.toFixed(0)}°`,
+          });
+        }
+        return MotorGestos.#resultado("PUNO", { score: 1 });
+      }
       if (todos("extendido")) return MotorGestos.#resultado("MANO_ABIERTA", { score: 1 });
 
       const soloIndice = indice.estado === "extendido" && [medio, anular, menique].every((d) => d.estado === "doblado");
