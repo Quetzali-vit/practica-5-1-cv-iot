@@ -1,0 +1,105 @@
+/* Práctica 5.1 · Visión por computadora para IoT */
+:root {
+  --fondo: #0b1220;
+  --panel: #121b2e;
+  --borde: #26324a;
+  --texto: #e8eefc;
+  --suave: #a9b6d3;      /* contraste AA sobre --panel */
+  --ok: #34d399;
+  --alerta: #fbbf24;
+  --error: #f87171;
+  --apagado: #64748b;
+  --izq: #38bdf8;        /* mano izquierda: desplazamiento */
+  --der: #f472b6;        /* mano derecha: mecanismos */
+  --foco: #fde047;
+}
+
+html, body { background: var(--fondo); color: var(--texto); }
+body { min-height: 100vh; display: flex; flex-direction: column; }
+main { flex: 1; }
+.texto-suave { color: var(--suave); }
+a { color: #93c5fd; }
+
+/* Foco visible para teclado en TODO elemento interactivo */
+:focus-visible { outline: 3px solid var(--foco) !important; outline-offset: 2px; box-shadow: none !important; }
+.salto { position: absolute; left: 8px; top: 8px; z-index: 10; background: var(--foco); color: #000; padding: 6px 10px; border-radius: 6px; }
+
+/* ---------- Cabecera e indicadores ---------- */
+.cabecera { background: #0e172a; border-bottom: 1px solid var(--borde); }
+.marca { display: flex; align-items: center; gap: 10px; }
+.indicadores { display: flex; flex-wrap: wrap; gap: 6px 14px; list-style: none; margin: 0; padding: 0; font-size: .82rem; }
+.indicadores li { display: flex; align-items: center; gap: 6px; color: var(--suave); }
+.indicadores strong { color: var(--texto); font-weight: 600; }
+.punto { width: 10px; height: 10px; border-radius: 50%; background: var(--apagado); display: inline-block; }
+.punto[data-nivel="ok"] { background: var(--ok); }
+.punto[data-nivel="alerta"] { background: var(--alerta); }
+.punto[data-nivel="error"] { background: var(--error); }
+
+/* ---------- Escenario: video + canvas alineados ---------- */
+.escenario {
+  position: relative; width: 100%; aspect-ratio: 4 / 3; background: #000;
+  border: 1px solid var(--borde); border-radius: 14px; overflow: hidden;
+}
+.escenario video, .escenario canvas {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: contain;   /* conserva la relación de aspecto; el canvas usa la misma caja */
+}
+.escenario.espejo video { transform: scaleX(-1); } /* el canvas NO se voltea: los puntos se espejan al dibujar */
+.escenario-vacio {
+  position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 4px; padding: 16px;
+}
+.escenario.activa .escenario-vacio { display: none; }
+.aviso-calibracion {
+  position: absolute; left: 50%; top: 12px; transform: translateX(-50%);
+  background: rgba(11, 18, 32, .88); border: 1px solid var(--foco); color: var(--texto);
+  padding: 8px 14px; border-radius: 10px; font-weight: 600; text-align: center; max-width: 92%;
+}
+
+/* ---------- Controles ---------- */
+.controles { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.interruptor { padding: 6px 10px 6px 3rem; border: 1px solid var(--borde); border-radius: 8px; }
+.btn-detener { margin-left: auto; font-weight: 800; letter-spacing: .08em; min-width: 150px; min-height: 48px; font-size: 1.05rem; }
+.btn-detener:focus-visible { outline-width: 4px !important; }
+
+/* ---------- Tarjetas ---------- */
+.tarjeta { background: var(--panel); border: 1px solid var(--borde); border-radius: 14px; padding: 14px; }
+.tarjeta summary { cursor: pointer; }
+.estado-lista { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 0 0 8px; font-size: .9rem; }
+.estado-lista dt { color: var(--suave); font-weight: 500; }
+.estado-lista dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.estado-lista dd[data-nivel="ok"] { color: var(--ok); }
+.estado-lista dd[data-nivel="alerta"] { color: var(--alerta); }
+.estado-lista dd[data-nivel="error"] { color: var(--error); }
+
+.leyenda { font-size: .82rem; --bs-table-bg: transparent; }
+.leyenda th { color: var(--suave); font-weight: 500; }
+.leyenda .mano-izq { color: var(--izq); font-weight: 600; }
+.leyenda .mano-der { color: var(--der); font-weight: 600; }
+.leyenda .mano-ambas { color: var(--error); font-weight: 600; }
+.leyenda tr.no-catalogo td { opacity: .55; }
+
+/* ---------- Consola ---------- */
+.consola {
+  list-style: none; margin: 8px 0 0; padding: 8px; height: 230px; overflow: auto;
+  background: #070c17; border: 1px solid var(--borde); border-radius: 10px;
+  font: .78rem/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.consola li { white-space: pre-wrap; overflow-wrap: anywhere; }
+.consola time { color: var(--suave); margin-right: 6px; }
+.consola .error { color: var(--error); }
+.consola .alerta { color: var(--alerta); }
+.consola .ok { color: var(--ok); }
+
+.pie { border-top: 1px solid var(--borde); padding: 12px 0; color: var(--suave); background: #0e172a; }
+
+/* ---------- Móvil ---------- */
+@media (max-width: 575.98px) {
+  .indicadores { width: 100%; }
+  .btn-detener { margin-left: 0; width: 100%; }
+  .controles .btn { flex: 1 1 calc(50% - 8px); }
+  .escenario { aspect-ratio: 3 / 4; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { scroll-behavior: auto !important; transition: none !important; }
+}

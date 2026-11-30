@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="es" data-bs-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Práctica 5.1: reconocimiento de gestos de ambas manos con MediaPipe para el vehículo IoT">
+  <!-- Seguridad: solo se permiten la API, el CDN de MediaPipe/Bootstrap y el modelo oficial -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; style-src 'self' https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://quetzali-iot.duckdns.org wss://quetzali-iot.duckdns.org https://cdn.jsdelivr.net https://storage.googleapis.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <title>Visión por computadora · Vehículo IoT</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+        integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <a class="visually-hidden-focusable salto" href="#principal">Saltar al contenido</a>
+
+  <header class="cabecera">
+    <div class="container-xxl d-flex flex-wrap align-items-center gap-3 py-2">
+      <div class="marca">
+        <img src="favicon.svg" alt="" width="34" height="34">
+        <div>
+          <h1 class="h5 m-0">Visión por computadora para IoT</h1>
+          <p class="m-0 small texto-suave">Práctica 5.1 · gestos de ambas manos → comandos del vehículo</p>
+        </div>
+      </div>
+      <ul class="indicadores ms-auto" aria-label="Estado de los servicios">
+        <li><span class="punto" data-indicador="camara"></span>Cámara <strong id="ind-camara">Apagada</strong></li>
+        <li><span class="punto" data-indicador="api"></span>API AWS <strong id="ind-api">Sin verificar</strong></li>
+        <li><span class="punto" data-indicador="rds"></span>RDS <strong id="ind-rds">Sin verificar</strong></li>
+        <li><span class="punto" data-indicador="wss"></span>WSS <strong id="ind-wss">Cerrado</strong></li>
+        <li><span class="punto" data-indicador="control"></span>Control <strong id="ind-control">DESARMADO</strong></li>
+      </ul>
+    </div>
+  </header>
+
+  <main id="principal" class="container-xxl py-3">
+    <div class="row g-3">
+      <!-- ============ Cámara ============ -->
+      <section class="col-lg-7" aria-labelledby="t-camara">
+        <h2 id="t-camara" class="visually-hidden">Cámara y detección</h2>
+        <div class="escenario" id="escenario">
+          <video id="video" playsinline muted aria-label="Vista de la cámara (no se graba ni se transmite)"></video>
+          <canvas id="lienzo" aria-hidden="true"></canvas>
+          <div class="escenario-vacio" id="escenario-vacio">
+            <p class="m-0">La cámara está apagada.</p>
+            <p class="small texto-suave m-0">La imagen se procesa solo en tu navegador; no se graba ni se envía.</p>
+          </div>
+          <div class="aviso-calibracion" id="aviso-calibracion" role="status" aria-live="assertive" hidden></div>
+        </div>
+
+        <div class="controles" role="group" aria-label="Controles de cámara y envío">
+          <button class="btn btn-primary" id="btn-camara" type="button">Iniciar cámara</button>
+          <button class="btn btn-outline-light" id="btn-cerrar-camara" type="button" disabled>Cerrar cámara</button>
+          <button class="btn btn-outline-info" id="btn-calibrar" type="button" disabled>Calibrar</button>
+          <div class="form-check form-switch m-0 interruptor">
+            <input class="form-check-input" type="checkbox" role="switch" id="sw-envio" disabled
+                   aria-describedby="ayuda-envio">
+            <label class="form-check-label" for="sw-envio">Habilitar envío</label>
+          </div>
+          <button class="btn btn-danger btn-detener" id="btn-detener" type="button"
+                  aria-keyshortcuts="Escape" title="DETENER (tecla Esc)">DETENER</button>
+        </div>
+        <p id="ayuda-envio" class="small texto-suave mt-2 mb-0">
+          Empieza <strong>desarmado</strong> y en <strong>modo local</strong> (simulación): los gestos se interpretan
+          pero no se envía nada. «Habilitar envío» exige sesión, vehículo, catálogo, API y WSS disponibles,
+          cámara activa y calibración. Tecla <kbd>Esc</kbd> = DETENER.
+        </p>
+        <p id="motivo-armado" class="small mt-1 mb-0 text-warning" role="status" aria-live="polite"></p>
+      </section>
+
+      <!-- ============ Panel lateral ============ -->
+      <section class="col-lg-5 d-flex flex-column gap-3" aria-label="Sesión, estado y consola">
+        <div class="tarjeta">
+          <h2 class="h6">Sesión y vehículo</h2>
+          <form id="form-login" class="row g-2" autocomplete="on">
+            <div class="col-sm-6">
+              <label class="form-label small" for="correo">Correo</label>
+              <input class="form-control form-control-sm" id="correo" type="email" autocomplete="username" required>
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label small" for="contrasena">Contraseña</label>
+              <input class="form-control form-control-sm" id="contrasena" type="password" autocomplete="current-password" required>
+            </div>
+            <div class="col-12 d-flex gap-2 align-items-center">
+              <button class="btn btn-sm btn-success" id="btn-login" type="submit">Iniciar sesión</button>
+              <button class="btn btn-sm btn-outline-light" id="btn-logout" type="button" hidden>Cerrar sesión</button>
+              <span class="small texto-suave" id="usuario-actual">Sin sesión</span>
+            </div>
+          </form>
+          <div class="mt-2">
+            <label class="form-label small" for="sel-vehiculo">Vehículo de prueba</label>
+            <select class="form-select form-select-sm" id="sel-vehiculo" disabled>
+              <option value="">Inicia sesión para ver tus vehículos</option>
+            </select>
+            <p class="small texto-suave mt-1 mb-0" id="info-catalogo">Catálogo sin cargar.</p>
+          </div>
+        </div>
+
+        <div class="tarjeta" aria-live="polite">
+          <h2 class="h6">Estado del gesto y del comando</h2>
+          <dl class="estado-lista">
+            <dt>Mano izquierda</dt><dd id="gesto-izq">—</dd>
+            <dt>Mano derecha</dt><dd id="gesto-der">—</dd>
+            <dt>Decisión</dt><dd id="decision">—</dd>
+            <dt>Comando solicitado</dt><dd id="comando-solicitado">—</dd>
+            <dt>Aceptación HTTP</dt><dd id="aceptacion-http">—</dd>
+            <dt>Último evento WSS</dt><dd id="evento-wss">—</dd>
+          </dl>
+          <p class="small texto-suave m-0">
+            Gesto → solicitud → aceptación HTTP → evento WSS. Ninguno confirma movimiento <strong>físico</strong>:
+            esta práctica no conecta el vehículo.
+          </p>
+        </div>
+
+        <details class="tarjeta" open>
+          <summary class="h6">Leyenda de gestos</summary>
+          <div class="table-responsive">
+            <table class="table table-sm table-borderless leyenda align-middle mb-0">
+              <thead><tr><th scope="col">Mano</th><th scope="col">Gesto</th><th scope="col">Comando</th><th scope="col">Código</th></tr></thead>
+              <tbody id="tabla-leyenda"></tbody>
+            </table>
+          </div>
+        </details>
+
+        <div class="tarjeta flex-grow-1">
+          <div class="d-flex align-items-center justify-content-between">
+            <h2 class="h6 m-0">Consola</h2>
+            <button class="btn btn-sm btn-outline-secondary" id="btn-limpiar" type="button">Limpiar</button>
+          </div>
+          <ol class="consola" id="consola" aria-live="polite" aria-label="Registro de eventos"></ol>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="pie">
+    <div class="container-xxl small">
+      Práctica 5.1 · Implementación de soluciones IoT · TecNM campus Pachuca ·
+      Desarrollado por Quetzali Vite Cruz · 2026 ·
+      Detección: <a href="https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker" rel="noopener" target="_blank">MediaPipe Hand Landmarker</a> (Google, Apache 2.0) ·
+      Estilos: Bootstrap 5 ·
+      <a href="https://quetzali-iot.duckdns.org/docs" rel="noopener" target="_blank">Swagger de la API</a>
+    </div>
+  </footer>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

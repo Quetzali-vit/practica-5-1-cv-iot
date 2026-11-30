@@ -1,0 +1,19 @@
+# Nunca subir secretos ni credenciales
+.env
+.env.*
+*.pem
+*.key
+credenciales*
+secrets*
+
+# Editor y sistema
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Vercel
+.vercel/
+
+# Evidencias pesadas (van en el PDF, no en el repositorio)
+evidencias/*.mp4

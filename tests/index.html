@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pruebas unitarias · CV IoT</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <style>
+    body { font: 14px/1.45 system-ui, sans-serif; background: #0b1220; color: #e8eefc; margin: 24px; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { border-bottom: 1px solid #26324a; padding: 6px 8px; text-align: left; vertical-align: top; }
+    th { color: #a9b6d3; }
+    tr.ok td:nth-child(3), p.ok { color: #34d399; font-weight: 700; }
+    tr.falla td:nth-child(3), p.falla { color: #f87171; font-weight: 700; }
+    p.ok, p.falla { font-size: 1.2rem; }
+  </style>
+</head>
+<body>
+  <h1>Pruebas unitarias con landmarks sintéticos</h1>
+  <p>Motor de gestos, controlador de comandos y validación de mensajes. No usan cámara, red ni hardware.</p>
+  <div id="resultado">Ejecutando…</div>
+  <script type="module">
+    import { ejecutar } from "./runner.js";
+    import "./gesture-engine.test.js";
+    import "./command-controller.test.js";
+    import "./ws-client.test.js";
+    ejecutar(document.getElementById("resultado"));
+  </script>
+</body>
+</html>
