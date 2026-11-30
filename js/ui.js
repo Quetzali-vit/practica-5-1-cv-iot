@@ -136,7 +136,7 @@ export class Interfaz {
     }
     sel.append(new Option("Elige un vehículo…", ""));
     for (const v of lista) {
-      const hardware = CONFIG.VEHICULOS_CON_HARDWARE.includes(v.id_vehiculo) ? " · con hardware (no usar)" : "";
+      const hardware = CONFIG.VEHICULOS_CON_HARDWARE.includes(v.id_vehiculo) ? " · tiene ESP32 (mantenlo apagado)" : "";
       const opcion = new Option(`${v.id_vehiculo} · ${v.nombre}${v.modelo ? " · " + v.modelo : ""}${hardware}`, String(v.id_vehiculo));
       sel.append(opcion);
     }

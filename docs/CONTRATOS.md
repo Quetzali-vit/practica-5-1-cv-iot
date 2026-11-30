@@ -12,7 +12,7 @@ ninguna ruta ni se modificó el backend.**
 | API HTTPS | `https://quetzali-iot.duckdns.org` |
 | WebSocket WSS | `wss://quetzali-iot.duckdns.org/ws/vehiculos/{id_vehiculo}` |
 | Swagger | `https://quetzali-iot.duckdns.org/docs` |
-| Vehículo de prueba | Unidad **7** («Unidad prueba 1», del cliente 2). La unidad **1** tiene el ESP32 real y **no** se usa en esta práctica. |
+| Vehículo de prueba | Unidad **1** (serie UNI-0001, del cliente 2). Tiene el ESP32 real, que se mantiene **apagado** durante toda la práctica. Las unidades 7 y 9 del cliente 2 están dadas de baja (el WSS las cierra con 4404). |
 
 ## 1.2 Operaciones que usa la aplicación
 
@@ -33,9 +33,11 @@ ninguna ruta ni se modificó el backend.**
   (`WEB-CV`); si el usuario es ADMIN, la API lo reemplaza por `WEB-ADMIN` o `WEB-SOPORTE`.
 - CORS: la API solo acepta orígenes listados en `CORS_ORIGINS` (variable de entorno del servidor).
 
-## 1.3 Catálogo real de la unidad de prueba 7
+## 1.3 Catálogo real
 
-`GET /vehiculos/7/comandos`, consultado en el servidor el 24/11/2026:
+`GET /vehiculos/{id}/comandos`. Códigos del modelo Retroexcavadora IoT (iguales en sus unidades;
+consultado en el servidor el 24/11/2026). La unidad 1 tiene además LUZ (13) y movimientos
+combinados (14–16), que esta práctica no asigna a gestos:
 
 | Código | Comando | Tipo |
 |---|---|---|

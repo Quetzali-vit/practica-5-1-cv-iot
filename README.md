@@ -126,7 +126,7 @@ gesto es **heurístico** (margen respecto al umbral) y está etiquetado así.
 
 ## Tabla de gestos (umbrales ajustables en `js/config.js`)
 
-| Mano | Gesto | Regla geométrica | Comando | Código (unidad 7) |
+| Mano | Gesto | Regla geométrica | Comando | Código (unidad 1) |
 |---|---|---|---|---|
 | Izquierda | Mano abierta vertical | 4 dedos extendidos, `|θ| ≤ 20°` | AVANZAR | 1 |
 | Izquierda | Inclinada a su izquierda | `θ ≥ 35°` | GIRAR_IZQUIERDA | 3 |
@@ -174,8 +174,9 @@ disponibles, cámara activa y calibración.
 3. Abre `http://127.0.0.1:5500` y permite la cámara.
 4. **Iniciar cámara** → **Calibrar** (3 s mano izquierda, 3 s mano derecha) → prueba los gestos en
    modo local.
-5. Inicia sesión con la cuenta del **dueño de la unidad de prueba** y elige la unidad 7.
-6. Abre el WSS en Postman (*New → WebSocket*) con `wss://quetzali-iot.duckdns.org/ws/vehiculos/7`.
+5. Inicia sesión con la cuenta del **dueño de la unidad de prueba** y elige la unidad 1. **El ESP32 debe estar
+   apagado**: la práctica no conecta el vehículo.
+6. Abre el WSS en Postman (*New → WebSocket*) con `wss://quetzali-iot.duckdns.org/ws/vehiculos/1`.
 7. **Habilitar envío**, muestra una postura neutra y haz los gestos.
 
 > Para que el navegador pueda llamar a la API desde `127.0.0.1:5500` o desde Vercel, el origen debe
@@ -209,7 +210,7 @@ disponibles, cámara activa y calibración.
 - [x] `Permissions-Policy`: cámara solo en este origen (Vercel).
 - [x] IDs de vehículo y códigos validados antes de llamar a la red.
 - [x] No se habilita el envío si la API o el WSS no están disponibles.
-- [x] La unidad con hardware real (1) no se puede armar.
+- [x] Si la unidad tiene ESP32 (unidad 1), habilitar el envío exige confirmar que está **apagado**.
 
 ## Integración futura con CONTROL
 

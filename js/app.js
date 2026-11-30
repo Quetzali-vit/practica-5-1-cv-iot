@@ -200,7 +200,7 @@ class AplicacionCV {
     this.ui.catalogo(`Unidad ${id}: ${this.catalogo.map((c) => `${c.codigo} ${c.nombre}`).join(" · ")}`, "ok");
     this.ui.log(`Catálogo real de la unidad ${id} cargado (${this.catalogo.length} comandos activos).`, "ok");
     if (CONFIG.VEHICULOS_CON_HARDWARE.includes(id)) {
-      this.ui.log(`La unidad ${id} tiene hardware real: la práctica no permite moverla. Elige una unidad de prueba.`, "alerta");
+      this.ui.log(`La unidad ${id} tiene un ESP32: mantenlo APAGADO durante las pruebas (la práctica no conecta el vehículo).`, "alerta");
     }
     this.ws.conectar(id);
   }
@@ -394,7 +394,6 @@ class AplicacionCV {
     const r = [];
     if (!this.api.conSesion) r.push("inicia sesión");
     if (!this.idVehiculo) r.push("elige un vehículo");
-    else if (CONFIG.VEHICULOS_CON_HARDWARE.includes(this.idVehiculo)) r.push("la unidad tiene hardware real (elige una de prueba)");
     if (!this.adaptador.disponible()) r.push("carga el catálogo");
     if (!this.salud.api) r.push("la API no está disponible");
     if (!this.ws.abierto) r.push("el WSS no está conectado");
@@ -417,6 +416,17 @@ class AplicacionCV {
       this.refrescarControles();
       return;
     }
+    // La práctica no conecta el vehículo: con una unidad que tiene ESP32 se exige confirmarlo apagado
+    if (CONFIG.VEHICULOS_CON_HARDWARE.includes(this.idVehiculo)
+        && !window.confirm(`La unidad ${this.idVehiculo} tiene un ESP32. La práctica exige que esté APAGADO.
+
+¿Confirmas que el ESP32 está apagado?`)) {
+      this.ui.motivoArmado("Envío no habilitado: confirma que el ESP32 está apagado.");
+      this.ui.log("Envío no habilitado: no se confirmó que el ESP32 esté apagado.", "alerta");
+      this.refrescarControles();
+      return;
+    }
+    this.ui.log(`Envío habilitado para la unidad ${this.idVehiculo}${CONFIG.VEHICULOS_CON_HARDWARE.includes(this.idVehiculo) ? " (ESP32 confirmado apagado)" : ""}.`, "ok");
     const { ok, motivo } = this.controlador.armar();
     this.ui.motivoArmado(ok ? "" : motivo);
     this.refrescarControles();

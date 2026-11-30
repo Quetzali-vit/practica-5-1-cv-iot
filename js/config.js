@@ -13,10 +13,11 @@ export const CONFIG = Object.freeze({
   WS_BASE_URL: "wss://quetzali-iot.duckdns.org",
   SWAGGER_URL: "https://quetzali-iot.duckdns.org/docs",
 
-  // Unidad de prueba por defecto (Unidad prueba 1, del cliente 2). Se puede
-  // elegir otra después de iniciar sesión.
-  VEHICULO_POR_DEFECTO: 7,
-  // Unidades con hardware real conectado: la práctica pide NO moverlas.
+  // Unidad de prueba por defecto (unidad 1, del cliente 2). Se puede elegir
+  // otra después de iniciar sesión.
+  VEHICULO_POR_DEFECTO: 1,
+  // Unidades que tienen un ESP32 real. La práctica NO conecta el vehículo: el
+  // ESP32 debe estar APAGADO. Al habilitar el envío se pide confirmarlo.
   VEHICULOS_CON_HARDWARE: Object.freeze([1]),
 
   // Se guarda en historial_comandos como «origen» (patrón ^[A-Za-z0-9_-]+$)
