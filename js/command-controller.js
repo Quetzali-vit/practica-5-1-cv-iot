@@ -106,7 +106,7 @@ export class ControladorComandos {
   // Entrada por fotograma
   // ===================================================================
   /**
-   * Recibe la interpretación de un fotograma NUEVO (salida de interpretarManos).
+   * Recibe la interpretación de un fotograma NUEVO (salida de MotorGestos.interpretar).
    * @param {{Izquierda:object|null, Derecha:object|null, duplicada:boolean}} lectura
    * @param {number} [t]
    */

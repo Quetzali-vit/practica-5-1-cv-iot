@@ -16,8 +16,8 @@ se incorporará el módulo de visión después, **sin duplicar contratos ni lóg
 | `js/ws-client.js` | **No se copia**: CONTROL ya tiene su conexión WSS | No |
 | `js/ui.js`, `js/app.js` | DOM de esta práctica | No: CONTROL tiene su propia interfaz |
 
-El motor de gestos es una **función pura**:
-`clasificarGesto(landmarks, lado, {umbrales, calibracion, previo, aspecto})` → gesto candidato.
+El motor de gestos es la clase `MotorGestos`, con métodos estáticos **puros**:
+`MotorGestos.clasificar(landmarks, lado, {umbrales, calibracion, previo, aspecto})` → gesto candidato.
 El controlador no toca el DOM ni la red: expone `iniciar()`, `armar()`, `desarmar()`, `detener()`,
 `actualizar(lectura, t)` y `vigilar(t)`, y recibe un **adaptador** con `enviar(comando, {signal})`.
 

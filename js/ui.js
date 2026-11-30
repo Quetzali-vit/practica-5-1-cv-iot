@@ -3,8 +3,6 @@
 
 import { CONFIG } from "./config.js";
 
-const $ = (id) => document.getElementById(id);
-
 /** Tabla de gestos que se muestra como leyenda. */
 export const LEYENDA = Object.freeze([
   { mano: "izq", texto: "Izquierda", gesto: "Mano abierta, dedos hacia arriba", comando: "AVANZAR" },
@@ -24,18 +22,23 @@ export const LEYENDA = Object.freeze([
 const COLOR = { Izquierda: "#38bdf8", Derecha: "#f472b6" };
 
 export class Interfaz {
+  /** Busca un elemento por id (atajo de document.getElementById). */
+  static porId(id) {
+    return document.getElementById(id);
+  }
+
   constructor() {
     this.el = {
-      escenario: $("escenario"), video: $("video"), lienzo: $("lienzo"),
-      avisoCalibracion: $("aviso-calibracion"),
-      btnCamara: $("btn-camara"), btnCerrarCamara: $("btn-cerrar-camara"), btnCalibrar: $("btn-calibrar"),
-      swEnvio: $("sw-envio"), btnDetener: $("btn-detener"), motivoArmado: $("motivo-armado"),
-      formLogin: $("form-login"), correo: $("correo"), contrasena: $("contrasena"),
-      btnLogin: $("btn-login"), btnLogout: $("btn-logout"), usuarioActual: $("usuario-actual"),
-      selVehiculo: $("sel-vehiculo"), infoCatalogo: $("info-catalogo"),
-      gestoIzq: $("gesto-izq"), gestoDer: $("gesto-der"), decision: $("decision"),
-      comandoSolicitado: $("comando-solicitado"), aceptacionHttp: $("aceptacion-http"), eventoWss: $("evento-wss"),
-      tablaLeyenda: $("tabla-leyenda"), consola: $("consola"), btnLimpiar: $("btn-limpiar"),
+      escenario: Interfaz.porId("escenario"), video: Interfaz.porId("video"), lienzo: Interfaz.porId("lienzo"),
+      avisoCalibracion: Interfaz.porId("aviso-calibracion"),
+      btnCamara: Interfaz.porId("btn-camara"), btnCerrarCamara: Interfaz.porId("btn-cerrar-camara"), btnCalibrar: Interfaz.porId("btn-calibrar"),
+      swEnvio: Interfaz.porId("sw-envio"), btnDetener: Interfaz.porId("btn-detener"), motivoArmado: Interfaz.porId("motivo-armado"),
+      formLogin: Interfaz.porId("form-login"), correo: Interfaz.porId("correo"), contrasena: Interfaz.porId("contrasena"),
+      btnLogin: Interfaz.porId("btn-login"), btnLogout: Interfaz.porId("btn-logout"), usuarioActual: Interfaz.porId("usuario-actual"),
+      selVehiculo: Interfaz.porId("sel-vehiculo"), infoCatalogo: Interfaz.porId("info-catalogo"),
+      gestoIzq: Interfaz.porId("gesto-izq"), gestoDer: Interfaz.porId("gesto-der"), decision: Interfaz.porId("decision"),
+      comandoSolicitado: Interfaz.porId("comando-solicitado"), aceptacionHttp: Interfaz.porId("aceptacion-http"), eventoWss: Interfaz.porId("evento-wss"),
+      tablaLeyenda: Interfaz.porId("tabla-leyenda"), consola: Interfaz.porId("consola"), btnLimpiar: Interfaz.porId("btn-limpiar"),
     };
     this.ctx = this.el.lienzo.getContext("2d");
     this.el.escenario.classList.toggle("espejo", CONFIG.VISTA_ESPEJO);
@@ -48,7 +51,7 @@ export class Interfaz {
   indicador(nombre, nivel, texto) {
     const punto = document.querySelector(`[data-indicador="${nombre}"]`);
     if (punto) punto.dataset.nivel = nivel;
-    const etiqueta = $(`ind-${nombre}`);
+    const etiqueta = Interfaz.porId(`ind-${nombre}`);
     if (etiqueta) etiqueta.textContent = texto;
   }
 
@@ -204,7 +207,7 @@ export class Interfaz {
   /**
    * @param {Array<{landmarks, lado}>} manos
    * @param {Array<[number, number]>} conexiones
-   * @param {object} interpretacion salida de interpretarManos (para la etiqueta)
+   * @param {object} interpretacion salida de MotorGestos.interpretar (para la etiqueta)
    */
   dibujar(manos, conexiones, interpretacion) {
     const { ctx } = this;

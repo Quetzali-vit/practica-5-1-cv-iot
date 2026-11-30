@@ -69,186 +69,192 @@ export class GeometriaMano {
 }
 
 /**
- * Medidas de una mano (todas normalizadas por la longitud de la palma).
- * @returns {{palma:number, inclinacion:number, pinza:number, pulgar:object, dedos:object}}
+ * Motor de gestos. Todos sus métodos son ESTÁTICOS y PUROS: misma entrada → misma salida,
+ * sin DOM, red, reloj ni estado. Se usa sin instanciar: MotorGestos.clasificar(...).
  */
-export function medirMano(landmarks, umbrales = UMBRALES, aspecto = 1) {
-  const p = GeometriaMano.puntos(landmarks, aspecto);
-  const palma = GeometriaMano.distancia(p[PUNTO.MUNECA], p[PUNTO.MEDIO[0]]);
-  if (!(palma > 0)) {
-    return { valida: false, palma: 0 };
+export class MotorGestos {
+  /**
+   * Medidas de una mano (todas normalizadas por la longitud de la palma).
+   * @returns {{palma:number, inclinacion:number, pinza:number, pulgar:object, dedos:object}}
+   */
+  static medir(landmarks, umbrales = UMBRALES, aspecto = 1) {
+    const p = GeometriaMano.puntos(landmarks, aspecto);
+    const palma = GeometriaMano.distancia(p[PUNTO.MUNECA], p[PUNTO.MEDIO[0]]);
+    if (!(palma > 0)) {
+      return { valida: false, palma: 0 };
+    }
+
+    const estadoDedo = ([mcp, pip, dip, punta]) => {
+      const flexion = 180 - GeometriaMano.anguloEn(p[mcp], p[pip], p[dip]);
+      // La punta debe quedar más lejos de la muñeca que la PIP para contar como extendido
+      const masLejos = GeometriaMano.distancia(p[0], p[punta]) > GeometriaMano.distancia(p[0], p[pip]);
+      let estado = "indeterminado";
+      if (flexion <= umbrales.flexionExtendido && masLejos) estado = "extendido";
+      else if (flexion >= umbrales.flexionDoblado || !masLejos) estado = "doblado";
+      return { estado, flexion };
+    };
+
+    const separacionPulgar = GeometriaMano.distancia(p[PUNTO.PULGAR[3]], p[PUNTO.INDICE[0]]) / palma;
+    let estadoPulgar = "indeterminado";
+    if (separacionPulgar >= umbrales.pulgarExtendido) estadoPulgar = "extendido";
+    else if (separacionPulgar <= umbrales.pulgarDoblado) estadoPulgar = "doblado";
+
+    return {
+      valida: true,
+      palma,
+      inclinacion: GeometriaMano.anguloDesdeVertical(p[PUNTO.MUNECA], p[PUNTO.MEDIO[0]]),
+      direccionIndice: GeometriaMano.anguloDesdeVertical(p[PUNTO.INDICE[0]], p[PUNTO.INDICE[3]]),
+      pinza: GeometriaMano.distancia(p[PUNTO.PULGAR[3]], p[PUNTO.INDICE[3]]) / palma,
+      pulgar: { estado: estadoPulgar, separacion: separacionPulgar },
+      dedos: {
+        indice: estadoDedo(PUNTO.INDICE),
+        medio: estadoDedo(PUNTO.MEDIO),
+        anular: estadoDedo(PUNTO.ANULAR),
+        menique: estadoDedo(PUNTO.MENIQUE),
+      },
+    };
   }
 
-  const estadoDedo = ([mcp, pip, dip, punta]) => {
-    const flexion = 180 - GeometriaMano.anguloEn(p[mcp], p[pip], p[dip]);
-    // La punta debe quedar más lejos de la muñeca que la PIP para contar como extendido
-    const masLejos = GeometriaMano.distancia(p[0], p[punta]) > GeometriaMano.distancia(p[0], p[pip]);
-    let estado = "indeterminado";
-    if (flexion <= umbrales.flexionExtendido && masLejos) estado = "extendido";
-    else if (flexion >= umbrales.flexionDoblado || !masLejos) estado = "doblado";
-    return { estado, flexion };
-  };
-
-  const separacionPulgar = GeometriaMano.distancia(p[PUNTO.PULGAR[3]], p[PUNTO.INDICE[0]]) / palma;
-  let estadoPulgar = "indeterminado";
-  if (separacionPulgar >= umbrales.pulgarExtendido) estadoPulgar = "extendido";
-  else if (separacionPulgar <= umbrales.pulgarDoblado) estadoPulgar = "doblado";
-
-  return {
-    valida: true,
-    palma,
-    inclinacion: GeometriaMano.anguloDesdeVertical(p[PUNTO.MUNECA], p[PUNTO.MEDIO[0]]),
-    direccionIndice: GeometriaMano.anguloDesdeVertical(p[PUNTO.INDICE[0]], p[PUNTO.INDICE[3]]),
-    pinza: GeometriaMano.distancia(p[PUNTO.PULGAR[3]], p[PUNTO.INDICE[3]]) / palma,
-    pulgar: { estado: estadoPulgar, separacion: separacionPulgar },
-    dedos: {
-      indice: estadoDedo(PUNTO.INDICE),
-      medio: estadoDedo(PUNTO.MEDIO),
-      anular: estadoDedo(PUNTO.ANULAR),
-      menique: estadoDedo(PUNTO.MENIQUE),
-    },
-  };
-}
-
-function resultado(gesto, { comando = null, ambiguo = false, mantener = false, score = 0, detalle = "" } = {}) {
-  return { gesto, comando, ambiguo, mantener, score: Number(score.toFixed(2)), detalle };
-}
-
-/** Margen normalizado 0..1 a partir de qué tan lejos está un valor de su umbral (score HEURÍSTICO). */
-function margen(valor, umbral, escala) {
-  return Math.max(0, Math.min(1, Math.abs(valor - umbral) / escala));
-}
-
-/**
- * Clasifica UNA mano. Función pura.
- * @param {Array<{x:number,y:number,z:number}>} landmarks 21 puntos
- * @param {"Izquierda"|"Derecha"} lado lateralidad REAL de la persona
- * @param {object} opciones { umbrales, calibracion: {inclinacionNeutra}, previo: gesto anterior, aspecto }
- * @returns {{gesto:string, comando:string|null, ambiguo:boolean, mantener:boolean, score:number, detalle:string}}
- */
-export function clasificarGesto(landmarks, lado, opciones = {}) {
-  const umbrales = opciones.umbrales || UMBRALES;
-  const calibracion = opciones.calibracion || {};
-  const previo = opciones.previo || null;
-  if (!Array.isArray(landmarks) || landmarks.length !== 21) {
-    return resultado("SIN_DATOS", { ambiguo: true, detalle: "Se esperaban 21 puntos" });
+  static #resultado(gesto, { comando = null, ambiguo = false, mantener = false, score = 0, detalle = "" } = {}) {
+    return { gesto, comando, ambiguo, mantener, score: Number(score.toFixed(2)), detalle };
   }
-  const m = medirMano(landmarks, umbrales, opciones.aspecto || 1);
-  if (!m.valida) return resultado("SIN_DATOS", { ambiguo: true, detalle: "Palma de longitud cero" });
 
-  const { indice, medio, anular, menique } = m.dedos;
-  const cuatro = [indice, medio, anular, menique];
-  const todos = (estado) => cuatro.every((d) => d.estado === estado);
+  /** Margen normalizado 0..1 a partir de qué tan lejos está un valor de su umbral (score HEURÍSTICO). */
+  static #margen(valor, umbral, escala) {
+    return Math.max(0, Math.min(1, Math.abs(valor - umbral) / escala));
+  }
 
-  // ---------- Mano DERECHA: mecanismos ----------
-  if (lado === "Derecha") {
-    // «OK» (pinza cerrada): el índice puede quedar a medio doblar, por eso va primero
-    if (m.pinza <= umbrales.pinzaCerrada && [medio, anular, menique].every((d) => d.estado === "extendido")) {
-      return resultado("PINZA_CERRADA", {
-        comando: GESTO_A_COMANDO.CERRAR_PALA, score: margen(m.pinza, umbrales.pinzaCerrada, 0.3),
-        detalle: `pinza ${m.pinza.toFixed(2)}`,
-      });
+  /**
+   * Clasifica UNA mano. Método estático PURO (no usa estado ni efectos).
+   * @param {Array<{x:number,y:number,z:number}>} landmarks 21 puntos
+   * @param {"Izquierda"|"Derecha"} lado lateralidad REAL de la persona
+   * @param {object} opciones { umbrales, calibracion: {inclinacionNeutra}, previo: gesto anterior, aspecto }
+   * @returns {{gesto:string, comando:string|null, ambiguo:boolean, mantener:boolean, score:number, detalle:string}}
+   */
+  static clasificar(landmarks, lado, opciones = {}) {
+    const umbrales = opciones.umbrales || UMBRALES;
+    const calibracion = opciones.calibracion || {};
+    const previo = opciones.previo || null;
+    if (!Array.isArray(landmarks) || landmarks.length !== 21) {
+      return MotorGestos.#resultado("SIN_DATOS", { ambiguo: true, detalle: "Se esperaban 21 puntos" });
     }
-    if (cuatro.some((d) => d.estado === "indeterminado")) {
-      return resultado("AMBIGUO", { ambiguo: true, detalle: "Dedo a medio doblar" });
-    }
-    if (todos("doblado")) return resultado("PUNO", { score: 1 });
-    if (todos("extendido")) return resultado("MANO_ABIERTA", { score: 1 });
+    const m = MotorGestos.medir(landmarks, umbrales, opciones.aspecto || 1);
+    if (!m.valida) return MotorGestos.#resultado("SIN_DATOS", { ambiguo: true, detalle: "Palma de longitud cero" });
 
-    const soloIndice = indice.estado === "extendido" && [medio, anular, menique].every((d) => d.estado === "doblado");
-    if (soloIndice) {
-      if (m.pulgar.estado === "extendido" && m.pinza >= umbrales.pinzaAbierta) {
-        return resultado("PINZA_ABIERTA", {
-          comando: GESTO_A_COMANDO.ABRIR_PALA, score: margen(m.pinza, umbrales.pinzaAbierta, 0.4),
+    const { indice, medio, anular, menique } = m.dedos;
+    const cuatro = [indice, medio, anular, menique];
+    const todos = (estado) => cuatro.every((d) => d.estado === estado);
+
+    // ---------- Mano DERECHA: mecanismos ----------
+    if (lado === "Derecha") {
+      // «OK» (pinza cerrada): el índice puede quedar a medio doblar, por eso va primero
+      if (m.pinza <= umbrales.pinzaCerrada && [medio, anular, menique].every((d) => d.estado === "extendido")) {
+        return MotorGestos.#resultado("PINZA_CERRADA", {
+          comando: GESTO_A_COMANDO.CERRAR_PALA, score: MotorGestos.#margen(m.pinza, umbrales.pinzaCerrada, 0.3),
           detalle: `pinza ${m.pinza.toFixed(2)}`,
         });
       }
-      if (m.pulgar.estado === "doblado") {
-        const desvio = Math.abs(m.direccionIndice);
-        if (desvio <= umbrales.indiceVertical) {
-          return resultado("INDICE_ARRIBA", {
-            comando: GESTO_A_COMANDO.SUBIR_BRAZO, score: margen(desvio, umbrales.indiceVertical, 45),
-            detalle: `índice ${m.direccionIndice.toFixed(0)}°`,
-          });
-        }
-        if (desvio >= 180 - umbrales.indiceVertical) {
-          return resultado("INDICE_ABAJO", {
-            comando: GESTO_A_COMANDO.BAJAR_BRAZO, score: margen(desvio, 180 - umbrales.indiceVertical, 45),
-            detalle: `índice ${m.direccionIndice.toFixed(0)}°`,
-          });
-        }
+      if (cuatro.some((d) => d.estado === "indeterminado")) {
+        return MotorGestos.#resultado("AMBIGUO", { ambiguo: true, detalle: "Dedo a medio doblar" });
       }
-      return resultado("AMBIGUO", { ambiguo: true, detalle: "Índice sin dirección clara o pulgar dudoso" });
+      if (todos("doblado")) return MotorGestos.#resultado("PUNO", { score: 1 });
+      if (todos("extendido")) return MotorGestos.#resultado("MANO_ABIERTA", { score: 1 });
+
+      const soloIndice = indice.estado === "extendido" && [medio, anular, menique].every((d) => d.estado === "doblado");
+      if (soloIndice) {
+        if (m.pulgar.estado === "extendido" && m.pinza >= umbrales.pinzaAbierta) {
+          return MotorGestos.#resultado("PINZA_ABIERTA", {
+            comando: GESTO_A_COMANDO.ABRIR_PALA, score: MotorGestos.#margen(m.pinza, umbrales.pinzaAbierta, 0.4),
+            detalle: `pinza ${m.pinza.toFixed(2)}`,
+          });
+        }
+        if (m.pulgar.estado === "doblado") {
+          const desvio = Math.abs(m.direccionIndice);
+          if (desvio <= umbrales.indiceVertical) {
+            return MotorGestos.#resultado("INDICE_ARRIBA", {
+              comando: GESTO_A_COMANDO.SUBIR_BRAZO, score: MotorGestos.#margen(desvio, umbrales.indiceVertical, 45),
+              detalle: `índice ${m.direccionIndice.toFixed(0)}°`,
+            });
+          }
+          if (desvio >= 180 - umbrales.indiceVertical) {
+            return MotorGestos.#resultado("INDICE_ABAJO", {
+              comando: GESTO_A_COMANDO.BAJAR_BRAZO, score: MotorGestos.#margen(desvio, 180 - umbrales.indiceVertical, 45),
+              detalle: `índice ${m.direccionIndice.toFixed(0)}°`,
+            });
+          }
+        }
+        return MotorGestos.#resultado("AMBIGUO", { ambiguo: true, detalle: "Índice sin dirección clara o pulgar dudoso" });
+      }
+      if (indice.estado === "extendido" && medio.estado === "extendido"
+          && anular.estado === "doblado" && menique.estado === "doblado") {
+        return MotorGestos.#resultado("V", { comando: GESTO_A_COMANDO.SONIDO, score: 0.8 });
+      }
+      return MotorGestos.#resultado("NO_RECONOCIDO", { ambiguo: true, detalle: "Forma de mano fuera de la tabla" });
     }
-    if (indice.estado === "extendido" && medio.estado === "extendido"
-        && anular.estado === "doblado" && menique.estado === "doblado") {
-      return resultado("V", { comando: GESTO_A_COMANDO.SONIDO, score: 0.8 });
+
+    // ---------- Mano IZQUIERDA: desplazamiento por inclinación ----------
+    if (cuatro.some((d) => d.estado === "indeterminado")) {
+      return MotorGestos.#resultado("AMBIGUO", { ambiguo: true, detalle: "Dedo a medio doblar" });
     }
-    return resultado("NO_RECONOCIDO", { ambiguo: true, detalle: "Forma de mano fuera de la tabla" });
-  }
-
-  // ---------- Mano IZQUIERDA: desplazamiento por inclinación ----------
-  if (cuatro.some((d) => d.estado === "indeterminado")) {
-    return resultado("AMBIGUO", { ambiguo: true, detalle: "Dedo a medio doblar" });
-  }
-  if (todos("doblado")) return resultado("PUNO", { score: 1 });
-  if (!todos("extendido")) {
-    return resultado("NO_RECONOCIDO", { ambiguo: true, detalle: "La mano izquierda debe estar abierta o en puño" });
-  }
-
-  const theta = GeometriaMano.normalizarAngulo(m.inclinacion - (calibracion.inclinacionNeutra || 0));
-  const absT = Math.abs(theta);
-  // Histéresis: para SEGUIR en la zona previa basta con un umbral más laxo
-  const h = (zona) => (previo === zona ? umbrales.histeresis : 0);
-  const det = `θ ${theta.toFixed(0)}°`;
-
-  if (absT >= umbrales.inclinacionRetroceso - h("RETROCEDER")) {
-    return resultado("RETROCEDER", { comando: GESTO_A_COMANDO.RETROCEDER, score: margen(absT, umbrales.inclinacionRetroceso, 35), detalle: det });
-  }
-  if (theta >= umbrales.inclinacionGiro - h("GIRAR_IZQUIERDA")) {
-    return resultado("GIRAR_IZQUIERDA", { comando: GESTO_A_COMANDO.GIRAR_IZQUIERDA, score: margen(theta, umbrales.inclinacionGiro, 45), detalle: det });
-  }
-  if (theta <= -(umbrales.inclinacionGiro - h("GIRAR_DERECHA"))) {
-    return resultado("GIRAR_DERECHA", { comando: GESTO_A_COMANDO.GIRAR_DERECHA, score: margen(-theta, umbrales.inclinacionGiro, 45), detalle: det });
-  }
-  if (absT <= umbrales.inclinacionAvance + h("AVANZAR")) {
-    return resultado("AVANZAR", { comando: GESTO_A_COMANDO.AVANZAR, score: margen(absT, umbrales.inclinacionAvance, 20), detalle: det });
-  }
-  // Entre zonas: zona muerta. No cambia nada ni cuenta como pérdida.
-  return resultado("ZONA_MUERTA", { mantener: true, detalle: det });
-}
-
-/**
- * Clasifica todas las manos de un fotograma. Función pura.
- * @param {Array<{landmarks, lado}>} manos
- * @param {object} opciones { umbrales, calibracion: {Izquierda:{}, Derecha:{}}, previos: {Izquierda, Derecha}, aspecto }
- * @returns {{Izquierda: object|null, Derecha: object|null, duplicada: boolean}}
- */
-export function interpretarManos(manos, opciones = {}) {
-  const salida = { Izquierda: null, Derecha: null, duplicada: false };
-  for (const mano of manos || []) {
-    if (salida[mano.lado]) {
-      // Dos manos con la misma lateralidad: no se puede saber cuál es cuál
-      salida.duplicada = true;
-      continue;
+    if (todos("doblado")) return MotorGestos.#resultado("PUNO", { score: 1 });
+    if (!todos("extendido")) {
+      return MotorGestos.#resultado("NO_RECONOCIDO", { ambiguo: true, detalle: "La mano izquierda debe estar abierta o en puño" });
     }
-    salida[mano.lado] = clasificarGesto(mano.landmarks, mano.lado, {
-      umbrales: opciones.umbrales,
-      calibracion: opciones.calibracion?.[mano.lado],
-      previo: opciones.previos?.[mano.lado],
-      aspecto: opciones.aspecto,
-    });
+
+    const theta = GeometriaMano.normalizarAngulo(m.inclinacion - (calibracion.inclinacionNeutra || 0));
+    const absT = Math.abs(theta);
+    // Histéresis: para SEGUIR en la zona previa basta con un umbral más laxo
+    const h = (zona) => (previo === zona ? umbrales.histeresis : 0);
+    const det = `θ ${theta.toFixed(0)}°`;
+
+    if (absT >= umbrales.inclinacionRetroceso - h("RETROCEDER")) {
+      return MotorGestos.#resultado("RETROCEDER", { comando: GESTO_A_COMANDO.RETROCEDER, score: MotorGestos.#margen(absT, umbrales.inclinacionRetroceso, 35), detalle: det });
+    }
+    if (theta >= umbrales.inclinacionGiro - h("GIRAR_IZQUIERDA")) {
+      return MotorGestos.#resultado("GIRAR_IZQUIERDA", { comando: GESTO_A_COMANDO.GIRAR_IZQUIERDA, score: MotorGestos.#margen(theta, umbrales.inclinacionGiro, 45), detalle: det });
+    }
+    if (theta <= -(umbrales.inclinacionGiro - h("GIRAR_DERECHA"))) {
+      return MotorGestos.#resultado("GIRAR_DERECHA", { comando: GESTO_A_COMANDO.GIRAR_DERECHA, score: MotorGestos.#margen(-theta, umbrales.inclinacionGiro, 45), detalle: det });
+    }
+    if (absT <= umbrales.inclinacionAvance + h("AVANZAR")) {
+      return MotorGestos.#resultado("AVANZAR", { comando: GESTO_A_COMANDO.AVANZAR, score: MotorGestos.#margen(absT, umbrales.inclinacionAvance, 20), detalle: det });
+    }
+    // Entre zonas: zona muerta. No cambia nada ni cuenta como pérdida.
+    return MotorGestos.#resultado("ZONA_MUERTA", { mantener: true, detalle: det });
   }
-  return salida;
-}
 
-/** Inclinación de una mano abierta, para calibrar la posición neutra. Función pura. */
-export function inclinacionDe(landmarks, aspecto = 1) {
-  const m = medirMano(landmarks, UMBRALES, aspecto);
-  return m.valida ? m.inclinacion : null;
-}
+  /**
+   * Clasifica todas las manos de un fotograma. Método estático PURO (no usa estado ni efectos).
+   * @param {Array<{landmarks, lado}>} manos
+   * @param {object} opciones { umbrales, calibracion: {Izquierda:{}, Derecha:{}}, previos: {Izquierda, Derecha}, aspecto }
+   * @returns {{Izquierda: object|null, Derecha: object|null, duplicada: boolean}}
+   */
+  static interpretar(manos, opciones = {}) {
+    const salida = { Izquierda: null, Derecha: null, duplicada: false };
+    for (const mano of manos || []) {
+      if (salida[mano.lado]) {
+        // Dos manos con la misma lateralidad: no se puede saber cuál es cuál
+        salida.duplicada = true;
+        continue;
+      }
+      salida[mano.lado] = MotorGestos.clasificar(mano.landmarks, mano.lado, {
+        umbrales: opciones.umbrales,
+        calibracion: opciones.calibracion?.[mano.lado],
+        previo: opciones.previos?.[mano.lado],
+        aspecto: opciones.aspecto,
+      });
+    }
+    return salida;
+  }
 
-/** Copia espejada (x → 1 − x) de unos landmarks, para pruebas de «mano invertida». */
-export function espejar(landmarks) {
-  return landmarks.map((p) => ({ x: 1 - p.x, y: p.y, z: p.z }));
+  /** Inclinación de una mano abierta, para calibrar la posición neutra. Método estático PURO (no usa estado ni efectos). */
+  static inclinacion(landmarks, aspecto = 1) {
+    const m = MotorGestos.medir(landmarks, UMBRALES, aspecto);
+    return m.valida ? m.inclinacion : null;
+  }
+
+  /** PURO. Copia espejada (x → 1 − x) de unos landmarks, para pruebas de «mano invertida». */
+  static espejar(landmarks) {
+    return landmarks.map((p) => ({ x: 1 - p.x, y: p.y, z: p.z }));
+  }
 }

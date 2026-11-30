@@ -20,11 +20,11 @@
   <p>Motor de gestos, controlador de comandos y validación de mensajes. No usan cámara, red ni hardware.</p>
   <div id="resultado">Ejecutando…</div>
   <script type="module">
-    import { ejecutar } from "./runner.js";
+    import { Pruebas } from "./runner.js";
     import "./gesture-engine.test.js";
     import "./command-controller.test.js";
     import "./ws-client.test.js";
-    ejecutar(document.getElementById("resultado"));
+    Pruebas.ejecutar(document.getElementById("resultado"));
   </script>
 </body>
 </html>

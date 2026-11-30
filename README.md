@@ -61,8 +61,35 @@ practica-5-1-cv-iot/
     └── INTEGRACION_CONTROL.md  Guía de integración futura con CONTROL
 ```
 
-Todos los módulos son **clases ES6** con una sola responsabilidad. `gesture-engine.js` expone
-funciones **puras** (`clasificarGesto`, `interpretarManos`) para poder reutilizarlas en CONTROL.
+Todos los módulos son **clases ES6** con una sola responsabilidad. `gesture-engine.js` es la clase
+`MotorGestos` con métodos estáticos **puros** (`clasificar`, `interpretar`, `medir`) para poder
+reutilizarlos en CONTROL.
+
+## Programación orientada a objetos
+
+Todo el código está en **clases ES6**; no hay funciones sueltas (18 clases entre la app y las pruebas).
+
+| Clase | Archivo | Responsabilidad |
+|---|---|---|
+| `Camara`, `ErrorCamara` | `camera.js` | Permiso, MediaStream, metadatos y liberación de la cámara |
+| `DetectorManos` | `hand-tracker.js` | MediaPipe Hand Landmarker en modo VIDEO |
+| `GeometriaMano` | `gesture-engine.js` | Distancias, ángulos y normalización |
+| `MotorGestos` | `gesture-engine.js` | Clasificación de gestos (métodos estáticos **puros**) |
+| `ControladorComandos` | `command-controller.js` | Estados, filtro temporal y arbitraje (sin DOM ni red) |
+| `ClienteApi`, `ErrorApi`, `AdaptadorComandos` | `api-client.js` | REST, errores y traducción nombre → código real |
+| `ClienteWs` | `ws-client.js` | WebSocket con reconexión |
+| `Interfaz` | `ui.js` | Pintar la pantalla |
+| `AplicacionCV` | `app.js` | Orquestar los módulos |
+| `Pruebas`, `ManoSintetica`, `AdaptadorFalso`, `EscenarioControl`, … | `tests/` | Pruebas unitarias |
+
+- **Encapsulamiento:** cada clase guarda su estado (`ControladorComandos.pendiente`,
+  `ClienteApi.token` en memoria, campos privados `#` en `MotorGestos`, `Pruebas` y `ManoSintetica`).
+- **Herencia:** `ErrorApi` y `ErrorCamara` heredan de `Error`.
+- **Polimorfismo / inyección de dependencias:** `ControladorComandos` recibe cualquier objeto con
+  `enviar()`: el `AdaptadorComandos` real, el `AdaptadorFalso` de las pruebas o, en el futuro, el
+  cliente REST de CONTROL. El mismo código funciona con los tres.
+- **Abstracción:** `AplicacionCV` solo conoce métodos como `camara.iniciar()` o
+  `controlador.detener()`, no cómo los hacen.
 
 ## Dependencias y versiones (fijadas)
 

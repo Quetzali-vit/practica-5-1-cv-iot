@@ -4,7 +4,7 @@
 import { CONFIG, UMBRALES } from "./config.js";
 import { Camara } from "./camera.js";
 import { DetectorManos } from "./hand-tracker.js";
-import { interpretarManos, inclinacionDe, medirMano } from "./gesture-engine.js";
+import { MotorGestos } from "./gesture-engine.js";
 import { ControladorComandos, ESTADOS } from "./command-controller.js";
 import { AdaptadorComandos, ClienteApi, ErrorApi } from "./api-client.js";
 import { ClienteWs, ESTADO_WS } from "./ws-client.js";
@@ -276,7 +276,7 @@ class AplicacionCV {
       return;
     }
 
-    const lectura = interpretarManos(manos, {
+    const lectura = MotorGestos.interpretar(manos, {
       umbrales: UMBRALES,
       calibracion: this.calibracion,
       previos: this.previos,
@@ -318,9 +318,9 @@ class AplicacionCV {
 
     // El primer segundo es para acomodar la mano; luego se toman muestras
     if (transcurrido > 1000 && manos.length === 1) {
-      const m = medirMano(manos[0].landmarks, UMBRALES, aspecto);
+      const m = MotorGestos.medir(manos[0].landmarks, UMBRALES, aspecto);
       const abierta = m.valida && Object.values(m.dedos).every((d) => d.estado === "extendido");
-      if (abierta) c.muestras[c.indice].push({ crudo: manos[0].ladoCrudo, inclinacion: inclinacionDe(manos[0].landmarks, aspecto) });
+      if (abierta) c.muestras[c.indice].push({ crudo: manos[0].ladoCrudo, inclinacion: MotorGestos.inclinacion(manos[0].landmarks, aspecto) });
     }
     if (transcurrido < 3000) return;
 
