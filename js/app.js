@@ -10,7 +10,7 @@ import { AdaptadorComandos, ClienteApi, ErrorApi } from "./api-client.js";
 import { ClienteWs, ESTADO_WS } from "./ws-client.js";
 import { Interfaz } from "./ui.js";
 
-const CLAVE_CALIBRACION = "cv-iot.calibracion.v2"; // v2: lateralidad por posición
+const CLAVE_CALIBRACION = "cv-iot.calibracion.v1";
 
 /**
  * Ayuda cuando no se detectan manos: distingue una imagen casi negra (tapa de la

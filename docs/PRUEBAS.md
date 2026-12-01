@@ -6,13 +6,12 @@ WSS externo (Postman) o la URL de Vercel queda «Pendiente» hasta que se haga y
 ## Pruebas unitarias (landmarks sintéticos) — `tests/index.html`
 
 Ejecutadas en el navegador (Chromium) sobre `http://127.0.0.1:5500/tests/index.html`:
-**67/67 aprobadas**. Cubren:
+**61/61 aprobadas**. Cubren:
 
 | Grupo | Qué se comprueba |
 |---|---|
 | Motor de gestos (32) | Normalización por palma (3 escalas), ángulo 0→9, pinza 4–8, relación de aspecto 16:9, los 4 desplazamientos, puño, zona muerta, histéresis (entrar/permanecer), calibración neutra, umbrales ajustables, los 5 mecanismos, índice horizontal ambiguo, dedo a medio doblar, datos inválidos (20 puntos), **mano invertida (espejo)**, forma de la otra mano, lateralidad independiente de la posición, manos duplicadas, función pura, pulgar arriba, puño con pulgar de lado, **cada dibujo de la leyenda se reconoce como su comando** |
 | Controlador (23) | Estados DESARMADO→LOCAL→ARMADO, simulación sin red, estabilidad 250 ms, sin ráfagas (1 envío en 2 s), rearme con postura neutra, pérdida 200 ms → DETENER, ambiguo → DETENER, ambos puños inmediato, conflicto → DETENER, cambio de dirección (DETENER y nuevo), no reanuda tras STOP, zona muerta, acción puntual única, **respuesta tardía ignorada**, error HTTP → ERROR + STOP, desarmar/apagar con STOP, DETENER sin ráfaga, detección congelada, **suavizado: un fotograma dudoso o de otro gesto no detiene ni cambia la orden** |
-| Lateralidad (6) | Dos manos se separan por posición, cerca del centro también, una mano por su mitad de imagen, margen central sin parpadeo, calibración invertida, sin manos |
 | Clientes WSS/REST (6) | Filtro por vehículo, JSON inválido o tipo desconocido descartado, campos mal tipados no se inventan, ID inválido rechazado, adaptador usa el código real del catálogo y rechaza comandos inexistentes |
 
 ## Pruebas funcionales obligatorias (12.1 – 12.5)
