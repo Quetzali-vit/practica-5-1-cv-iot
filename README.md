@@ -137,8 +137,8 @@ gesto es **heurístico** (margen respecto al umbral) y está etiquetado así.
 | Izquierda | Entre avanzar y girar | `15° < |θ| < 28°` | Zona muerta: no cambia nada | — |
 | Derecha | Un dedo arriba | solo el índice extendido | SUBIR_BRAZO | 5 |
 | Derecha | Dos dedos arriba | índice y medio | BAJAR_BRAZO | 6 |
-| Derecha | «L» | índice extendido y pulgar separado, pinza ≥ 0.85 | ABRIR_PALA | 7 |
-| Derecha | «OK» | pinza ≤ 0.30 con medio, anular y meñique extendidos | CERRAR_PALA | 8 |
+| Derecha | «L» | índice extendido y pulgar separado, pinza ≥ 0.85 | GIRAR_DERECHA | 4 |
+| Derecha | «OK» | pinza ≤ 0.30 con medio, anular y meñique extendidos | GIRAR_IZQUIERDA | 3 |
 | Derecha | Tres dedos arriba | índice, medio y anular | SONIDO (una vez por gesto) | 12 |
 | Derecha | Pulgar arriba | puño con el pulgar extendido y `|2→4| ≤ 50°` de la vertical | ENCENDER_APAGAR (una vez por gesto) | 10 |
 | **Ambas** | **Ambos puños** | — | **DETENER inmediato**; también es la postura para empezar o reanudar | 9 |

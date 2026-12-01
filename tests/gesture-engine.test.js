@@ -69,8 +69,8 @@ Pruebas.prueba(G, "Umbrales ajustables: con giro a 50° una inclinación de 40°
 // ---------- Mano derecha: mecanismos ----------
 Pruebas.prueba(G, "Derecha un dedo arriba → SUBIR_BRAZO", () => Pruebas.igual(Clasificar.der(ManoSintetica.indice()).comando, "SUBIR_BRAZO"));
 Pruebas.prueba(G, "Derecha dos dedos arriba → BAJAR_BRAZO", () => Pruebas.igual(Clasificar.der(ManoSintetica.ve()).comando, "BAJAR_BRAZO"));
-Pruebas.prueba(G, "Derecha «L» → ABRIR_PALA", () => Pruebas.igual(Clasificar.der(ManoSintetica.ele()).comando, "ABRIR_PALA"));
-Pruebas.prueba(G, "Derecha «OK» → CERRAR_PALA", () => Pruebas.igual(Clasificar.der(ManoSintetica.ok()).comando, "CERRAR_PALA"));
+Pruebas.prueba(G, "Derecha «L» → GIRAR_DERECHA", () => Pruebas.igual(Clasificar.der(ManoSintetica.ele()).comando, "GIRAR_DERECHA"));
+Pruebas.prueba(G, "Derecha «OK» → GIRAR_IZQUIERDA", () => Pruebas.igual(Clasificar.der(ManoSintetica.ok()).comando, "GIRAR_IZQUIERDA"));
 Pruebas.prueba(G, "Derecha tres dedos arriba → SONIDO", () => Pruebas.igual(Clasificar.der(ManoSintetica.tres()).comando, "SONIDO"));
 Pruebas.prueba(G, "Derecha abierta o en puño → neutra", () => {
   Pruebas.igual(Clasificar.der(ManoSintetica.abierta()).gesto, "MANO_ABIERTA");
