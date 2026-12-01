@@ -256,3 +256,23 @@ Pruebas.prueba(G, "ENCENDER_APAGAR (pulgar arriba) se envía una vez por aparici
   await alimentar(pulgar, 1500);
   Pruebas.igual(adaptador.enviados, ["ENCENDER_APAGAR"]);
 });
+
+Pruebas.prueba(G, "Suavizado: un fotograma dudoso suelto NO detiene un giro en curso", async () => {
+  const { adaptador, alimentar } = await EscenarioControl.armadoYNeutro();
+  await alimentar(Lecturas.girar, 300);                 // se envía GIRAR_IZQUIERDA
+  for (let i = 0; i < 10; i += 1) {                      // 1 s con 1 de cada 4 fotogramas ambiguo
+    await alimentar(Lecturas.girar, 60);
+    await alimentar(Lecturas.ambigua, 0);
+  }
+  Pruebas.igual(adaptador.enviados, ["GIRAR_IZQUIERDA"]);
+});
+
+Pruebas.prueba(G, "Suavizado: un fotograma suelto de otro gesto NO cambia la orden", async () => {
+  const { adaptador, alimentar } = await EscenarioControl.armadoYNeutro();
+  await alimentar(Lecturas.avanzar, 300);
+  for (let i = 0; i < 8; i += 1) {
+    await alimentar(Lecturas.avanzar, 60);
+    await alimentar(Lecturas.girar, 0);
+  }
+  Pruebas.igual(adaptador.enviados, ["AVANZAR"]);
+});

@@ -338,13 +338,14 @@ class AplicacionCV {
     this.ui.gestos(lectura);
     this.ui.dibujar(manos, this.detector.conexiones, lectura);
 
-    const decision = ControladorComandos.resolver(lectura);
+    this.controlador.actualizar(lectura, t);
+    // Se muestra la decisión ya SUAVIZADA (la que realmente usa el controlador)
+    const decision = this.controlador.decisionEfectiva || ControladorComandos.resolver(lectura);
     const texto = `${decision.tipo}${decision.comando ? " → " + decision.comando : ""} · ${decision.motivo}`;
     if (texto !== this.ultimaDecision) {
       this.ultimaDecision = texto;
       this.ui.decision(texto, decision.tipo === "PERDIDA" ? "alerta" : decision.tipo === "INMEDIATO" ? "error" : "");
     }
-    this.controlador.actualizar(lectura, t);
   }
 
   // =================================================================

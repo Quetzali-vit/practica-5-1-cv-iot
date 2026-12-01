@@ -41,6 +41,7 @@ export const CONFIG = Object.freeze({
 
   // ----- Tiempos del control seguro (ms, ajustables) -----
   ESTABLE_MS: 250,        // un gesto debe mantenerse este tiempo para contar
+  SUAVIZADO_MS: 150,      // la decisión es la MAYORÍA de los últimos 150 ms (quita parpadeos)
   PERDIDA_MS: 200,        // sin manos / ambiguo / conflicto este tiempo => DETENER
   DETENER_MIN_MS: 300,    // evita ráfagas de DETENER manual
   HTTP_TIMEOUT_MS: 6000,
@@ -63,18 +64,16 @@ export const CONFIG = Object.freeze({
 // Umbrales geométricos del motor de gestos (ver README, «Tabla de gestos»).
 export const UMBRALES = Object.freeze({
   // Dedo extendido / doblado según la flexión en la articulación PIP (grados)
-  flexionExtendido: 50,
-  flexionDoblado: 85,
+  flexionExtendido: 60,
+  flexionDoblado: 72,
   // Pulgar: distancia 4–5 / longitud de palma (0–9)
   pulgarExtendido: 0.55,
   pulgarDoblado: 0.42,
   // Mano izquierda: inclinación del vector 0→9 respecto a la vertical (grados)
-  inclinacionAvance: 20,      // |θ| ≤ 20 => AVANZAR
-  inclinacionGiro: 35,        // θ ≥ 35 => GIRAR_IZQUIERDA, θ ≤ -35 => GIRAR_DERECHA
-  inclinacionRetroceso: 145,  // |θ| ≥ 145 => RETROCEDER
+  inclinacionAvance: 15,      // |θ| ≤ 15 => AVANZAR
+  inclinacionGiro: 28,        // θ ≥ 28 => GIRAR_IZQUIERDA, θ ≤ -28 => GIRAR_DERECHA
   histeresis: 8,              // grados extra para SALIR de la zona actual
   // Mano derecha
-  indiceVertical: 50,         // índice a ≤ 50° de la vertical => SUBIR/BAJAR
   pinzaAbierta: 0.85,         // distancia 4–8 / palma ≥ 0.85 => ABRIR_PALA
   pinzaCerrada: 0.3,          // distancia 4–8 / palma ≤ 0.30 => CERRAR_PALA
   pulgarVertical: 50,         // pulgar (2→4) a ≤ 50° de la vertical con puño => ENCENDER_APAGAR

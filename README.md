@@ -55,7 +55,7 @@ practica-5-1-cv-iot/
 │   ├── ui.js             Interfaz: pinta con textContent, dibuja puntos, conexiones y ejemplos
 │   ├── mano-sintetica.js ManoSintetica: manos de 21 puntos para los ejemplos y las pruebas
 │   └── app.js            AplicacionCV: conecta todos los módulos
-├── tests/                Pruebas unitarias con landmarks sintéticos (59)
+├── tests/                Pruebas unitarias con landmarks sintéticos (61)
 └── docs/
     ├── CONTRATOS.md      Contratos reales de la API (paso 1)
     ├── PRUEBAS.md        Tabla de resultados esperado/observado
@@ -116,10 +116,9 @@ MediaPipe entrega por mano 21 puntos con `x, y` normalizados (0–1, `y` hacia a
 |---|---|---|
 | Longitud de palma | `|0→9|` | Normaliza todo: no importa la distancia a la cámara |
 | Inclinación θ | ángulo del vector `0→9` respecto a la vertical (con calibración neutra restada) | Desplazamiento (mano izquierda) |
-| Flexión de un dedo | `180° − ángulo(MCP, PIP, DIP)` en 3D | Dedo extendido (≤ 50°) / doblado (≥ 85°) / dudoso |
+| Flexión de un dedo | `180° − ángulo(MCP, PIP, DIP)` en 3D | Dedo extendido (≤ 60°) / doblado (≥ 72°) / dudoso |
 | Pulgar | `|4→5| / palma` | Extendido (≥ 0.55) / doblado (≤ 0.42) |
 | Pinza | `|4→8| / palma` | Abrir (≥ 0.85) / cerrar (≤ 0.30) la pala |
-| Dirección del índice | ángulo del vector `5→8` | Subir (≤ 50° de la vertical) / bajar |
 
 La **lateralidad** (Izquierda/Derecha) la da MediaPipe; en la versión 1.2.3 corresponde a la mano
 real de la persona con la imagen sin espejar. La vista se espeja solo **al dibujar**, nunca en los
@@ -131,20 +130,23 @@ gesto es **heurístico** (margen respecto al umbral) y está etiquetado así.
 
 | Mano | Gesto | Regla geométrica | Comando | Código (unidad 1) |
 |---|---|---|---|---|
-| Izquierda | Mano abierta vertical | 4 dedos extendidos, `|θ| ≤ 20°` | AVANZAR | 1 |
-| Izquierda | Inclinada a su izquierda | `θ ≥ 35°` | GIRAR_IZQUIERDA | 3 |
-| Izquierda | Inclinada a su derecha | `θ ≤ −35°` | GIRAR_DERECHA | 4 |
-| Izquierda | Dedos hacia abajo | `|θ| ≥ 145°` | RETROCEDER | 2 |
-| Izquierda | Entre avanzar y girar | `20° < |θ| < 35°` | Zona muerta: no cambia nada | — |
-| Izquierda | Puño | 4 dedos doblados | Neutra | — |
-| Derecha | Solo índice arriba | índice extendido, resto y pulgar doblados, `|5→8| ≤ 50°` | SUBIR_BRAZO | 5 |
-| Derecha | Solo índice abajo | igual, `|5→8| ≥ 130°` | BAJAR_BRAZO | 6 |
-| Derecha | «L» | pulgar e índice extendidos, pinza ≥ 0.85 | ABRIR_PALA | 7 |
+| Izquierda | Mano abierta, dedos arriba | ≥ 3 dedos extendidos, `|θ| ≤ 15°` | AVANZAR | 1 |
+| Izquierda | Mano abierta inclinada a su izquierda | `θ ≥ 28°` | GIRAR_IZQUIERDA | 3 |
+| Izquierda | Mano abierta inclinada a su derecha | `θ ≤ −28°` | GIRAR_DERECHA | 4 |
+| Izquierda | Dos dedos arriba | índice y medio extendidos, anular y meñique doblados | RETROCEDER | 2 |
+| Izquierda | Entre avanzar y girar | `15° < |θ| < 28°` | Zona muerta: no cambia nada | — |
+| Derecha | Un dedo arriba | solo el índice extendido | SUBIR_BRAZO | 5 |
+| Derecha | Dos dedos arriba | índice y medio | BAJAR_BRAZO | 6 |
+| Derecha | «L» | índice extendido y pulgar separado, pinza ≥ 0.85 | ABRIR_PALA | 7 |
 | Derecha | «OK» | pinza ≤ 0.30 con medio, anular y meñique extendidos | CERRAR_PALA | 8 |
-| Derecha | «V» | índice y medio extendidos | SONIDO (una vez por gesto) | 12 |
+| Derecha | Tres dedos arriba | índice, medio y anular | SONIDO (una vez por gesto) | 12 |
 | Derecha | Pulgar arriba | puño con el pulgar extendido y `|2→4| ≤ 50°` de la vertical | ENCENDER_APAGAR (una vez por gesto) | 10 |
-| Derecha | Mano abierta o puño | — | Neutra | — |
-| **Ambas** | **Ambos puños** | — | **DETENER inmediato** | 9 |
+| **Ambas** | **Ambos puños** | — | **DETENER inmediato**; también es la postura para empezar o reanudar | 9 |
+
+Todos los gestos se hacen **con la mano hacia arriba** (nada apunta hacia abajo). La mano derecha
+abierta o en puño, y el puño izquierdo solo, son posturas neutras: no ordenan nada.
+La mano izquierda **tolera un dedo dudoso** (con 3 de 4 dedos extendidos ya cuenta como abierta),
+porque al inclinarla MediaPipe a veces ve un dedo a medias.
 
 La leyenda de la app **dibuja cada gesto** con los 21 puntos (columna «Ejemplo»), generado con el
 mismo modelo de mano que usan las pruebas; una prueba comprueba que el motor reconoce cada dibujo
@@ -158,12 +160,13 @@ catálogo real de la unidad elegida; si un comando no existe, su gesto queda des
 | Regla | Valor inicial |
 |---|---|
 | Inicio | **DESARMADO** y luego **LOCAL** (simulación): interpreta pero no envía |
+| Suavizado | la decisión es la **mayoría de los últimos 150 ms**: un fotograma dudoso suelto no reinicia nada |
 | Confirmación de gesto | estable **250 ms** |
 | Pérdida de seguimiento, gesto ambiguo o conflicto izquierda+derecha | **200 ms** → DETENER |
 | Ambos puños, botón DETENER o tecla `Esc` | DETENER **inmediato** |
 | Movimientos | **uno solo activo**; cambio de dirección = DETENER y luego el nuevo |
 | Envío | solo en **transiciones estables**, nunca por fotograma; sin duplicados |
-| Tras STOP de seguridad o al armar | exige **postura neutra** antes de mover; no se reanuda solo |
+| Tras STOP de seguridad o al armar | exige **ambos puños** (postura neutra) antes de mover; no se reanuda solo |
 | Respuestas tardías tras un STOP | se ignoran |
 | Cerrar cámara, ocultar la página, error HTTP/WSS o desconexión | desarma y pide STOP si hay canal; exige **rearme manual** |
 | Reconexión WSS | 1 s, 2 s, 4 s… hasta 15 s, máximo 8 intentos; **no** reenvía comandos |
@@ -193,9 +196,9 @@ disponibles, cámara activa y calibración.
 
 ## Pruebas
 
-- **Unitarias:** abre `/tests/index.html` (local o en Vercel). 59 pruebas de geometría con
+- **Unitarias:** abre `/tests/index.html` (local o en Vercel). 61 pruebas de geometría con
   landmarks sintéticos, controlador con reloj simulado y validación de mensajes. Resultado actual:
-  **59/59**.
+  **61/61**.
 - **Funcionales:** tabla en [`docs/PRUEBAS.md`](docs/PRUEBAS.md) (A–E), con evidencia por prueba.
 
 ## Despliegue en Vercel

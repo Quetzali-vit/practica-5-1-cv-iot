@@ -5,6 +5,8 @@
 // CONTROL tal cual, cambiando solo el adaptador.
 //
 // Reglas (valores iniciales ajustables en config.js):
+//   · Suavizado: la decisión de cada fotograma es la MAYORÍA de los últimos
+//     SUAVIZADO_MS (150 ms); un fotograma dudoso suelto ya no reinicia nada.
 //   · Un gesto cuenta cuando se mantiene ESTABLE_MS (250 ms).
 //   · Sin manos, gesto ambiguo, manos duplicadas o conflicto izquierda+derecha
 //     durante PERDIDA_MS (200 ms) => DETENER si había movimiento.
@@ -52,6 +54,8 @@ export class ControladorComandos {
     this.ultimaLecturaT = null;
     this.esperandoNeutro = true;
     this.candidato = null;         // { clave, tipo, comando, motivo, desde, consumido }
+    this.historial = [];           // [{ t, clave, decision }] de los últimos SUAVIZADO_MS
+    this.decisionEfectiva = null;  // la decisión ya suavizada (la que se muestra y se usa)
   }
 
   // ===================================================================
@@ -71,7 +75,7 @@ export class ControladorComandos {
       return { ok: false, motivo: `No se puede armar desde ${this.estado}` };
     }
     this.reiniciarSeguimiento(true);
-    this.cambiarEstado(ESTADOS.ARMADO, "Envío habilitado: muestra una postura neutra antes de mover");
+    this.cambiarEstado(ESTADOS.ARMADO, "Envío habilitado: haz ambos puños (postura neutra) antes de mover");
     return { ok: true, motivo: "" };
   }
 
@@ -115,7 +119,41 @@ export class ControladorComandos {
     if (this.estado === ESTADOS.DESARMADO || this.estado === ESTADOS.ERROR) return;
     this.ultimaLecturaT = t;
     const decision = ControladorComandos.resolver(lectura);
-    this.procesar(decision, t);
+    this.procesar(this.suavizar(decision, t), t);
+  }
+
+  /**
+   * Mayoría de las decisiones de los últimos SUAVIZADO_MS. Ambos puños NO espera:
+   * se aplica en el mismo fotograma. El tiempo de estabilidad se cuenta desde la
+   * PRIMERA aparición de la decisión ganadora dentro de la ventana.
+   */
+  suavizar(decision, t) {
+    const clave = `${decision.tipo}:${decision.comando ?? ""}`;
+    if (decision.tipo === "INMEDIATO") {
+      this.historial = [{ t, clave, decision }];
+      this.decisionEfectiva = decision;
+      return decision;
+    }
+    this.historial.push({ t, clave, decision });
+    const desde = t - this.config.SUAVIZADO_MS;
+    this.historial = this.historial.filter((h) => h.t >= desde);
+
+    const conteo = new Map();
+    for (const h of this.historial) conteo.set(h.clave, (conteo.get(h.clave) || 0) + 1);
+    let ganadora = clave;
+    let maximo = 0;
+    // Recorre del más reciente al más antiguo: en empate gana la decisión más nueva
+    for (let i = this.historial.length - 1; i >= 0; i -= 1) {
+      const c = this.historial[i].clave;
+      if (conteo.get(c) > maximo) {
+        maximo = conteo.get(c);
+        ganadora = c;
+      }
+    }
+    const primera = this.historial.find((h) => h.clave === ganadora);
+    const ultima = [...this.historial].reverse().find((h) => h.clave === ganadora);
+    this.decisionEfectiva = { ...ultima.decision, desde: primera.t };
+    return this.decisionEfectiva;
   }
 
   /**
@@ -189,7 +227,7 @@ export class ControladorComandos {
     if (this.esperandoNeutro) {
       if (!this.candidato.consumido) {
         this.candidato.consumido = true;
-        this.emitir({ tipo: "info", mensaje: `${comando} ignorado: primero muestra una postura neutra (rearme)` });
+        this.emitir({ tipo: "info", mensaje: `${comando} ignorado: primero haz ambos puños (postura neutra) para rearmar` });
       }
       return;
     }
@@ -333,6 +371,8 @@ export class ControladorComandos {
   reiniciarSeguimiento(esperarNeutro) {
     this.activo = null;
     this.candidato = null;
+    this.historial = [];
+    this.decisionEfectiva = null;
     this.ultimaLecturaT = null;
     this.esperandoNeutro = esperarNeutro;
   }

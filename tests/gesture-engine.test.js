@@ -38,21 +38,21 @@ Pruebas.prueba(G, "Relación de aspecto: la imagen 16:9 da el mismo gesto si se 
 Pruebas.prueba(G, "Izquierda abierta vertical → AVANZAR", () => Pruebas.igual(Clasificar.izq(ManoSintetica.abierta()).comando, "AVANZAR"));
 Pruebas.prueba(G, "Izquierda inclinada 40° a su izquierda → GIRAR_IZQUIERDA", () => Pruebas.igual(Clasificar.izq(ManoSintetica.abierta({ inclinacion: 40 })).comando, "GIRAR_IZQUIERDA"));
 Pruebas.prueba(G, "Izquierda inclinada 40° a su derecha → GIRAR_DERECHA", () => Pruebas.igual(Clasificar.izq(ManoSintetica.abierta({ inclinacion: -40 })).comando, "GIRAR_DERECHA"));
-Pruebas.prueba(G, "Izquierda con dedos hacia abajo (170°) → RETROCEDER", () => Pruebas.igual(Clasificar.izq(ManoSintetica.abierta({ inclinacion: 170 })).comando, "RETROCEDER"));
+Pruebas.prueba(G, "Izquierda dos dedos arriba → RETROCEDER", () => Pruebas.igual(Clasificar.izq(ManoSintetica.ve({ espejo: true })).comando, "RETROCEDER"));
 Pruebas.prueba(G, "Izquierda en puño → PUNO, sin comando", () => {
   const r = Clasificar.izq(ManoSintetica.puno());
   Pruebas.igual([r.gesto, r.comando, r.ambiguo], ["PUNO", null, false]);
 });
 
-Pruebas.prueba(G, "Zona muerta entre AVANZAR (20°) y GIRAR (35°): no ordena nada", () => {
-  const r = Clasificar.izq(ManoSintetica.abierta({ inclinacion: 27 }));
+Pruebas.prueba(G, "Zona muerta entre AVANZAR (15°) y GIRAR (28°): no ordena nada", () => {
+  const r = Clasificar.izq(ManoSintetica.abierta({ inclinacion: 22 }));
   Pruebas.igual([r.gesto, r.comando, r.mantener], ["ZONA_MUERTA", null, true]);
 });
 
-Pruebas.prueba(G, "Histéresis: desde GIRAR_IZQUIERDA basta 30° para seguir; sin previo, 30° es zona muerta", () => {
-  Pruebas.igual(Clasificar.izq(ManoSintetica.abierta({ inclinacion: 30 }), { previo: "GIRAR_IZQUIERDA" }).gesto, "GIRAR_IZQUIERDA");
-  Pruebas.igual(Clasificar.izq(ManoSintetica.abierta({ inclinacion: 30 })).gesto, "ZONA_MUERTA");
-  Pruebas.igual(Clasificar.izq(ManoSintetica.abierta({ inclinacion: 25 }), { previo: "AVANZAR" }).gesto, "AVANZAR");
+Pruebas.prueba(G, "Histéresis: desde GIRAR_IZQUIERDA basta 22° para seguir; sin previo, 22° es zona muerta", () => {
+  Pruebas.igual(Clasificar.izq(ManoSintetica.abierta({ inclinacion: 22 }), { previo: "GIRAR_IZQUIERDA" }).gesto, "GIRAR_IZQUIERDA");
+  Pruebas.igual(Clasificar.izq(ManoSintetica.abierta({ inclinacion: 22 })).gesto, "ZONA_MUERTA");
+  Pruebas.igual(Clasificar.izq(ManoSintetica.abierta({ inclinacion: 20 }), { previo: "AVANZAR" }).gesto, "AVANZAR");
 });
 
 Pruebas.prueba(G, "Calibración: la inclinación neutra se resta", () => {
@@ -67,23 +67,24 @@ Pruebas.prueba(G, "Umbrales ajustables: con giro a 50° una inclinación de 40°
 });
 
 // ---------- Mano derecha: mecanismos ----------
-Pruebas.prueba(G, "Derecha índice arriba → SUBIR_BRAZO", () => Pruebas.igual(Clasificar.der(ManoSintetica.indice()).comando, "SUBIR_BRAZO"));
-Pruebas.prueba(G, "Derecha índice abajo → BAJAR_BRAZO", () => Pruebas.igual(Clasificar.der(ManoSintetica.indice({ inclinacion: 180 })).comando, "BAJAR_BRAZO"));
+Pruebas.prueba(G, "Derecha un dedo arriba → SUBIR_BRAZO", () => Pruebas.igual(Clasificar.der(ManoSintetica.indice()).comando, "SUBIR_BRAZO"));
+Pruebas.prueba(G, "Derecha dos dedos arriba → BAJAR_BRAZO", () => Pruebas.igual(Clasificar.der(ManoSintetica.ve()).comando, "BAJAR_BRAZO"));
 Pruebas.prueba(G, "Derecha «L» → ABRIR_PALA", () => Pruebas.igual(Clasificar.der(ManoSintetica.ele()).comando, "ABRIR_PALA"));
 Pruebas.prueba(G, "Derecha «OK» → CERRAR_PALA", () => Pruebas.igual(Clasificar.der(ManoSintetica.ok()).comando, "CERRAR_PALA"));
-Pruebas.prueba(G, "Derecha «V» → SONIDO", () => Pruebas.igual(Clasificar.der(ManoSintetica.ve()).comando, "SONIDO"));
+Pruebas.prueba(G, "Derecha tres dedos arriba → SONIDO", () => Pruebas.igual(Clasificar.der(ManoSintetica.tres()).comando, "SONIDO"));
 Pruebas.prueba(G, "Derecha abierta o en puño → neutra", () => {
   Pruebas.igual(Clasificar.der(ManoSintetica.abierta()).gesto, "MANO_ABIERTA");
   Pruebas.igual(Clasificar.der(ManoSintetica.puno()).gesto, "PUNO");
   Pruebas.igual(Clasificar.der(ManoSintetica.abierta()).comando, null);
 });
-Pruebas.prueba(G, "Índice a 90° (horizontal) → ambiguo, no sube ni baja", () => {
-  Pruebas.igual(Clasificar.der(ManoSintetica.indice({ inclinacion: 90 })).ambiguo, true);
+Pruebas.prueba(G, "Los gestos de la derecha no dependen de la dirección: un dedo de lado sigue siendo SUBIR_BRAZO", () => {
+  Pruebas.igual(Clasificar.der(ManoSintetica.indice({ inclinacion: 60 })).comando, "SUBIR_BRAZO");
 });
 
 // ---------- Ambigüedad, datos inválidos y mano invertida ----------
-Pruebas.prueba(G, "Dedo a medio doblar → AMBIGUO (en ambas manos)", () => {
-  Pruebas.igual(Clasificar.izq(ManoSintetica.ambigua()).gesto, "AMBIGUO");
+Pruebas.prueba(G, "Un dedo dudoso: la izquierda lo tolera (sigue AVANZAR); la derecha lo marca ambiguo", () => {
+  Pruebas.igual(Clasificar.izq(ManoSintetica.ambigua()).gesto, "AVANZAR");
+  Pruebas.igual(Clasificar.izq(ManoSintetica.ambigua({ inclinacion: 45 })).gesto, "GIRAR_IZQUIERDA");
   Pruebas.igual(Clasificar.der(ManoSintetica.ambigua()).ambiguo, true);
 });
 

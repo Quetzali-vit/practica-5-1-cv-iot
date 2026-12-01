@@ -144,82 +144,69 @@ export class MotorGestos {
 
     const { indice, medio, anular, menique } = m.dedos;
     const cuatro = [indice, medio, anular, menique];
-    const todos = (estado) => cuatro.every((d) => d.estado === estado);
+    const extendidos = cuatro.filter((d) => d.estado === "extendido").length;
+    const doblados = cuatro.filter((d) => d.estado === "doblado").length;
+    const forma = (...estados) => cuatro.every((d, i) => d.estado === estados[i]);
+    const E = "extendido";
+    const D = "doblado";
 
-    // ---------- Mano DERECHA: mecanismos ----------
+    // ---------- Mano DERECHA: mecanismos (todo con la mano hacia arriba) ----------
     if (lado === "Derecha") {
-      // «OK» (pinza cerrada): el índice puede quedar a medio doblar, por eso va primero
-      if (m.pinza <= umbrales.pinzaCerrada && [medio, anular, menique].every((d) => d.estado === "extendido")) {
+      // «OK» (pinza cerrada): el índice queda a medio doblar, por eso va primero
+      if (m.pinza <= umbrales.pinzaCerrada && [medio, anular, menique].every((d) => d.estado === E)) {
         return MotorGestos.#resultado("PINZA_CERRADA", {
           comando: GESTO_A_COMANDO.CERRAR_PALA, score: MotorGestos.#margen(m.pinza, umbrales.pinzaCerrada, 0.3),
           detalle: `pinza ${m.pinza.toFixed(2)}`,
         });
       }
-      if (cuatro.some((d) => d.estado === "indeterminado")) {
-        return MotorGestos.#resultado("AMBIGUO", { ambiguo: true, detalle: "Dedo a medio doblar" });
-      }
-      if (todos("doblado")) {
+      if (doblados === 4) {
         // «Pulgar arriba»: puño con el pulgar extendido y apuntando hacia arriba
         if (m.pulgar.estado === "extendido" && Math.abs(m.direccionPulgar) <= umbrales.pulgarVertical) {
           return MotorGestos.#resultado("PULGAR_ARRIBA", {
-            comando: GESTO_A_COMANDO.ENCENDER_APAGAR, score: MotorGestos.#margen(Math.abs(m.direccionPulgar), umbrales.pulgarVertical, 45),
+            comando: GESTO_A_COMANDO.ENCENDER_APAGAR,
+            score: MotorGestos.#margen(Math.abs(m.direccionPulgar), umbrales.pulgarVertical, 45),
             detalle: `pulgar ${m.direccionPulgar.toFixed(0)}°`,
           });
         }
         return MotorGestos.#resultado("PUNO", { score: 1 });
       }
-      if (todos("extendido")) return MotorGestos.#resultado("MANO_ABIERTA", { score: 1 });
-
-      const soloIndice = indice.estado === "extendido" && [medio, anular, menique].every((d) => d.estado === "doblado");
-      if (soloIndice) {
+      if (extendidos === 4) return MotorGestos.#resultado("MANO_ABIERTA", { score: 1 });
+      if (forma(E, D, D, D)) {
+        // Un dedo: con el pulgar bien separado es «L» (abrir pala); si no, subir brazo
         if (m.pulgar.estado === "extendido" && m.pinza >= umbrales.pinzaAbierta) {
           return MotorGestos.#resultado("PINZA_ABIERTA", {
             comando: GESTO_A_COMANDO.ABRIR_PALA, score: MotorGestos.#margen(m.pinza, umbrales.pinzaAbierta, 0.4),
             detalle: `pinza ${m.pinza.toFixed(2)}`,
           });
         }
-        if (m.pulgar.estado === "doblado") {
-          const desvio = Math.abs(m.direccionIndice);
-          if (desvio <= umbrales.indiceVertical) {
-            return MotorGestos.#resultado("INDICE_ARRIBA", {
-              comando: GESTO_A_COMANDO.SUBIR_BRAZO, score: MotorGestos.#margen(desvio, umbrales.indiceVertical, 45),
-              detalle: `índice ${m.direccionIndice.toFixed(0)}°`,
-            });
-          }
-          if (desvio >= 180 - umbrales.indiceVertical) {
-            return MotorGestos.#resultado("INDICE_ABAJO", {
-              comando: GESTO_A_COMANDO.BAJAR_BRAZO, score: MotorGestos.#margen(desvio, 180 - umbrales.indiceVertical, 45),
-              detalle: `índice ${m.direccionIndice.toFixed(0)}°`,
-            });
-          }
-        }
-        return MotorGestos.#resultado("AMBIGUO", { ambiguo: true, detalle: "Índice sin dirección clara o pulgar dudoso" });
+        return MotorGestos.#resultado("UN_DEDO", { comando: GESTO_A_COMANDO.SUBIR_BRAZO, score: 0.9, detalle: "índice" });
       }
-      if (indice.estado === "extendido" && medio.estado === "extendido"
-          && anular.estado === "doblado" && menique.estado === "doblado") {
-        return MotorGestos.#resultado("V", { comando: GESTO_A_COMANDO.SONIDO, score: 0.8 });
+      if (forma(E, E, D, D)) {
+        return MotorGestos.#resultado("DOS_DEDOS", { comando: GESTO_A_COMANDO.BAJAR_BRAZO, score: 0.9, detalle: "índice y medio" });
       }
-      return MotorGestos.#resultado("NO_RECONOCIDO", { ambiguo: true, detalle: "Forma de mano fuera de la tabla" });
+      if (forma(E, E, E, D)) {
+        return MotorGestos.#resultado("TRES_DEDOS", { comando: GESTO_A_COMANDO.SONIDO, score: 0.9, detalle: "índice, medio y anular" });
+      }
+      return MotorGestos.#resultado("AMBIGUO", { ambiguo: true, detalle: "Forma dudosa o fuera de la tabla" });
     }
 
-    // ---------- Mano IZQUIERDA: desplazamiento por inclinación ----------
-    if (cuatro.some((d) => d.estado === "indeterminado")) {
-      return MotorGestos.#resultado("AMBIGUO", { ambiguo: true, detalle: "Dedo a medio doblar" });
+    // ---------- Mano IZQUIERDA: desplazamiento ----------
+    // Tolera UN dedo dudoso: al inclinar la mano MediaPipe a veces ve un dedo a medias
+    if (doblados === 4 || (doblados === 3 && extendidos === 0)) return MotorGestos.#resultado("PUNO", { score: 1 });
+    if (forma(E, E, D, D)) {
+      return MotorGestos.#resultado("DOS_DEDOS", { comando: GESTO_A_COMANDO.RETROCEDER, score: 0.9, detalle: "índice y medio" });
     }
-    if (todos("doblado")) return MotorGestos.#resultado("PUNO", { score: 1 });
-    if (!todos("extendido")) {
-      return MotorGestos.#resultado("NO_RECONOCIDO", { ambiguo: true, detalle: "La mano izquierda debe estar abierta o en puño" });
+    if (extendidos < 3) {
+      return MotorGestos.#resultado("AMBIGUO", { ambiguo: true, detalle: "Abre la mano, haz puño o levanta dos dedos" });
     }
 
+    // Mano abierta: la inclinación del vector 0→9 decide avanzar o girar
     const theta = GeometriaMano.normalizarAngulo(m.inclinacion - (calibracion.inclinacionNeutra || 0));
     const absT = Math.abs(theta);
     // Histéresis: para SEGUIR en la zona previa basta con un umbral más laxo
     const h = (zona) => (previo === zona ? umbrales.histeresis : 0);
     const det = `θ ${theta.toFixed(0)}°`;
 
-    if (absT >= umbrales.inclinacionRetroceso - h("RETROCEDER")) {
-      return MotorGestos.#resultado("RETROCEDER", { comando: GESTO_A_COMANDO.RETROCEDER, score: MotorGestos.#margen(absT, umbrales.inclinacionRetroceso, 35), detalle: det });
-    }
     if (theta >= umbrales.inclinacionGiro - h("GIRAR_IZQUIERDA")) {
       return MotorGestos.#resultado("GIRAR_IZQUIERDA", { comando: GESTO_A_COMANDO.GIRAR_IZQUIERDA, score: MotorGestos.#margen(theta, umbrales.inclinacionGiro, 45), detalle: det });
     }

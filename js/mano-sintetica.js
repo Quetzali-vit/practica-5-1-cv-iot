@@ -27,6 +27,7 @@ export class ManoSintetica {
   static ok(o = {}) { return ManoSintetica.crear({ ...o, ok: true }); }
   static ve(o = {}) { return ManoSintetica.crear({ ...o, dedos: { pulgar: "dob", indice: "ext", medio: "ext", anular: "dob", menique: "dob" } }); }
   static ambigua(o = {}) { return ManoSintetica.crear({ ...o, dedos: { medio: "medio" } }); }
+  static tres(o = {}) { return ManoSintetica.crear({ ...o, dedos: { pulgar: "dob", indice: "ext", medio: "ext", anular: "ext", menique: "dob" } }); }
   static pulgarArriba(o = {}) { return ManoSintetica.crear({ ...o, dedos: { pulgar: "arriba", indice: "dob", medio: "dob", anular: "dob", menique: "dob" } }); }
 
   /**
