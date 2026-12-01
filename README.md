@@ -55,7 +55,7 @@ practica-5-1-cv-iot/
 │   ├── ui.js             Interfaz: pinta con textContent, dibuja puntos, conexiones y ejemplos
 │   ├── mano-sintetica.js ManoSintetica: manos de 21 puntos para los ejemplos y las pruebas
 │   └── app.js            AplicacionCV: conecta todos los módulos
-├── tests/                Pruebas unitarias con landmarks sintéticos (61)
+├── tests/                Pruebas unitarias con landmarks sintéticos (67)
 └── docs/
     ├── CONTRATOS.md      Contratos reales de la API (paso 1)
     ├── PRUEBAS.md        Tabla de resultados esperado/observado
@@ -120,11 +120,15 @@ MediaPipe entrega por mano 21 puntos con `x, y` normalizados (0–1, `y` hacia a
 | Pulgar | `|4→5| / palma` | Extendido (≥ 0.55) / doblado (≤ 0.42) |
 | Pinza | `|4→8| / palma` | Abrir (≥ 0.85) / cerrar (≤ 0.30) la pala |
 
-La **lateralidad** (Izquierda/Derecha) la da MediaPipe; en la versión 1.2.3 corresponde a la mano
-real de la persona con la imagen sin espejar. La vista se espeja solo **al dibujar**, nunca en los
-datos. La calibración comprueba la lateralidad y la corrige si la cámara ya entrega la imagen
-espejada. La **confianza de lateralidad** es de MediaPipe; el **score** que se muestra junto al
-gesto es **heurístico** (margen respecto al umbral) y está etiquetado así.
+La **lateralidad** (Izquierda/Derecha) se decide por la **posición de la mano en la imagen**: con la
+cámara de frente, la mano izquierda de la persona aparece a su izquierda en la vista espejo. Con dos
+manos se separan por su posición relativa; con una sola, por la mitad de la imagen, con un margen
+central de ±0.08 donde se conserva la etiqueta anterior para que no parpadee. Se dejó de usar la
+etiqueta «Left/Right» de MediaPipe porque con algunas cámaras sale invertida: una mano derecha haciendo
+«OK» se tomaba por izquierda inclinada y el carrito giraba. La calibración comprueba si la cámara ya
+entrega la imagen espejada y, en ese caso, invierte la regla. La vista se espeja solo **al dibujar**,
+nunca en los datos. El **score** que se muestra junto al gesto es **heurístico** (margen respecto al
+umbral) y está etiquetado así.
 
 ## Tabla de gestos (umbrales ajustables en `js/config.js`)
 
@@ -196,9 +200,9 @@ disponibles, cámara activa y calibración.
 
 ## Pruebas
 
-- **Unitarias:** abre `/tests/index.html` (local o en Vercel). 61 pruebas de geometría con
+- **Unitarias:** abre `/tests/index.html` (local o en Vercel). 67 pruebas de geometría con
   landmarks sintéticos, controlador con reloj simulado y validación de mensajes. Resultado actual:
-  **61/61**.
+  **67/67**.
 - **Funcionales:** tabla en [`docs/PRUEBAS.md`](docs/PRUEBAS.md) (A–E), con evidencia por prueba.
 
 ## Despliegue en Vercel
