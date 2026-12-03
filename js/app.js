@@ -1,7 +1,7 @@
 // Orquestador: conecta cámara → detector → motor de gestos → controlador → REST,
 // y WSS → interfaz. Es el ÚNICO módulo que conoce a todos los demás.
 
-import { CONFIG, UMBRALES } from "./config.js";
+import { CONFIG, UMBRALES, nombreVisible } from "./config.js";
 import { Camara } from "./camera.js";
 import { DetectorManos } from "./hand-tracker.js";
 import { MotorGestos } from "./gesture-engine.js";
@@ -248,7 +248,7 @@ class AplicacionCV {
     }
     const codigos = new Map(this.catalogo.map((c) => [c.nombre, c.codigo]));
     this.ui.leyenda(codigos);
-    this.ui.catalogo(`Unidad ${id}: ${this.catalogo.map((c) => `${c.codigo} ${c.nombre}`).join(" · ")}`, "ok");
+    this.ui.catalogo(`Unidad ${id}: ${this.catalogo.map((c) => `${c.codigo} ${nombreVisible(c.nombre)}`).join(" · ")}`, "ok");
     this.ui.log(`Catálogo real de la unidad ${id} cargado (${this.catalogo.length} comandos activos).`, "ok");
     if (CONFIG.VEHICULOS_CON_HARDWARE.includes(id)) {
       this.ui.log(`La unidad ${id} tiene un ESP32: mantenlo APAGADO durante las pruebas (la práctica no conecta el vehículo).`, "alerta");
@@ -499,9 +499,9 @@ class AplicacionCV {
         break;
       case "solicitud": {
         const cod = codigo(e.comando);
-        const etiqueta = `${e.comando}${cod !== undefined ? ` (código ${cod})` : ""} · #${e.seq}${e.simulada ? " · SIMULADO" : ""}`;
+        const etiqueta = `${nombreVisible(e.comando)}${cod !== undefined ? ` (código ${cod})` : ""} · #${e.seq}${e.simulada ? " · SIMULADO" : ""}`;
         this.ui.comandoSolicitado(etiqueta, e.simulada ? "alerta" : "");
-        this.ui.log(`Solicitud #${e.seq} ${e.comando}${e.simulada ? " (simulada, no se envía)" : " → POST /movimientos"} · ${e.motivo}`);
+        this.ui.log(`Solicitud #${e.seq} ${nombreVisible(e.comando)}${e.simulada ? " (simulada, no se envía)" : " → POST /movimientos"} · ${e.motivo}`);
         if (!e.simulada) {
           this.solicitudes.push({ seq: e.seq, comando: e.comando, codigo: cod, hora: Date.now(), correlacionada: false });
           this.solicitudes = this.solicitudes.slice(-20);
@@ -513,18 +513,18 @@ class AplicacionCV {
           this.ui.aceptacion("Simulado en modo local (sin HTTP)", "alerta");
         } else {
           const d = e.datos || {};
-          this.ui.aceptacion(`HTTP ${d.status} aceptado · ${d.comando} (código ${d.codigo}) · origen ${d.origen} · ${AplicacionCV.hora(d.timestamp)}`, "ok");
-          this.ui.log(`Respuesta #${e.seq}: HTTP ${d.status} ${d.comando} registrado por la API (no confirma movimiento físico).`, "ok");
+          this.ui.aceptacion(`HTTP ${d.status} aceptado · ${nombreVisible(d.comando)} (código ${d.codigo}) · origen ${d.origen} · ${AplicacionCV.hora(d.timestamp)}`, "ok");
+          this.ui.log(`Respuesta #${e.seq}: HTTP ${d.status} ${nombreVisible(d.comando)} registrado por la API (no confirma movimiento físico).`, "ok");
         }
         break;
       case "tardia":
-        this.ui.log(`#${e.seq} ${e.comando}: ${e.mensaje}`, "alerta");
+        this.ui.log(`#${e.seq} ${nombreVisible(e.comando)}: ${e.mensaje}`, "alerta");
         break;
       case "error": {
         const err = e.error;
         const estado = err?.status ? `HTTP ${err.status}` : err?.tipo || "error";
         this.ui.aceptacion(`${estado}: ${err?.message || e.mensaje}`, "error");
-        this.ui.log(`#${e.seq} ${e.comando} falló (${estado}): ${e.mensaje || err?.message}`, "error");
+        this.ui.log(`#${e.seq} ${nombreVisible(e.comando)} falló (${estado}): ${e.mensaje || err?.message}`, "error");
         if (err?.status === 401) this.ui.log("La sesión expiró: vuelve a iniciar sesión.", "error");
         break;
       }
@@ -550,8 +550,8 @@ class AplicacionCV {
   alEventoWs(e) {
     if (e.evento === "pong") return;
     if (e.evento === "estado_actual") {
-      this.ui.eventoWss(`estado_actual · ${e.comando ?? "sin comando"} · conectado=${e.conectado}`);
-      this.ui.log(`WSS estado_actual de la unidad ${e.idVehiculo}: ${e.comando ?? "sin comando"} (conectado=${e.conectado}).`);
+      this.ui.eventoWss(`estado_actual · ${e.comando ? nombreVisible(e.comando) : "sin comando"} · conectado=${e.conectado}`);
+      this.ui.log(`WSS estado_actual de la unidad ${e.idVehiculo}: ${e.comando ? nombreVisible(e.comando) : "sin comando"} (conectado=${e.conectado}).`);
       return;
     }
     if (e.evento === "movimiento") {
@@ -560,11 +560,11 @@ class AplicacionCV {
         .find((x) => !x.correlacionada && x.codigo === e.codigo && x.hora >= limite);
       if (s) s.correlacionada = true;
       const origen = s ? `correlacionado con solicitud #${s.seq}` : "externo (no salió de esta pestaña)";
-      this.ui.eventoWss(`movimiento ${e.comando} (código ${e.codigo}) · origen ${e.origen} · ${AplicacionCV.hora(e.timestamp)} · ${origen}`, s ? "ok" : "");
-      this.ui.log(`WSS movimiento ${e.comando} cód ${e.codigo} id_comando ${e.idComando} origen ${e.origen} · ${origen}. Es un evento de la API, no una confirmación del dispositivo.`, s ? "ok" : "");
+      this.ui.eventoWss(`movimiento ${nombreVisible(e.comando)} (código ${e.codigo}) · origen ${e.origen} · ${AplicacionCV.hora(e.timestamp)} · ${origen}`, s ? "ok" : "");
+      this.ui.log(`WSS movimiento ${nombreVisible(e.comando)} cód ${e.codigo} id_comando ${e.idComando} origen ${e.origen} · ${origen}. Es un evento de la API, no una confirmación del dispositivo.`, s ? "ok" : "");
       return;
     }
-    this.ui.eventoWss(`${e.evento}${e.comando ? " · " + e.comando : ""}${e.mensaje ? " · " + e.mensaje : ""}`);
+    this.ui.eventoWss(`${e.evento}${e.comando ? " · " + nombreVisible(e.comando) : ""}${e.mensaje ? " · " + e.mensaje : ""}`);
     this.ui.log(`WSS ${e.evento}${e.mensaje ? ": " + e.mensaje : ""}`);
   }
 

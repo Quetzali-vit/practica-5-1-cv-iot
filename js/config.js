@@ -95,6 +95,18 @@ export const GESTO_A_COMANDO = Object.freeze({
   DETENER: "DETENER",
 });
 
+// Nombre que se muestra en pantalla. ABRIR_PALA / CERRAR_PALA siguen siendo los
+// nombres del catálogo de la API; en la interfaz se llaman cabina derecha / izquierda.
+const NOMBRES_VISIBLES = Object.freeze({
+  ABRIR_PALA: "CABINA DERECHA",
+  CERRAR_PALA: "CABINA IZQUIERDA",
+});
+
+/** Nombre del comando para mostrar (el nombre real del catálogo no cambia). */
+export function nombreVisible(nombre) {
+  return NOMBRES_VISIBLES[nombre] ?? nombre;
+}
+
 // Rutas reales de la API (Swagger /openapi.json). No inventar otras.
 export const RUTAS = Object.freeze({
   servicio: () => "/",
